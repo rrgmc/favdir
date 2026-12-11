@@ -129,9 +129,6 @@ MainWindow::MainWindow(FolderStore *store, QWidget *parent)
     updateTabTitles();
     updateFolderActions();
     setAcceptDrops(false);
-
-    QSettings settings;
-    restoreGeometry(settings.value(QStringLiteral("window/geometry")).toByteArray());
 }
 
 MainWindow::~MainWindow()
@@ -355,6 +352,7 @@ void MainWindow::updateTabTitles()
 
 void MainWindow::showAndFocus()
 {
+    restoreSavedGeometry();
     if (m_tray)
         m_tray->setDockIconVisible(true);
     if (isMinimized())
@@ -415,8 +413,19 @@ void MainWindow::hideWindow()
         showMinimized();
 }
 
+void MainWindow::restoreSavedGeometry()
+{
+    if (m_geometryRestored)
+        return;
+    m_geometryRestored = true;
+    restoreGeometry(QSettings().value(QStringLiteral("window/geometry")).toByteArray());
+}
+
 void MainWindow::saveGeometryState()
 {
+    // A window never shown has only the default geometry; keep the saved one.
+    if (!m_geometryRestored)
+        return;
     QSettings().setValue(QStringLiteral("window/geometry"), saveGeometry());
 }
 

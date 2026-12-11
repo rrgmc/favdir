@@ -47,6 +47,9 @@ private:
     void updateFolderActions();
     void showAbout();
     void hideWindow();
+    // Restores the saved geometry once, on the first show: created hidden at sign-in, the window
+    // would be placed on the monitors Windows reported then, which may not include its own.
+    void restoreSavedGeometry();
     void saveGeometryState();
 
     void runAction(const QUuid &folderId, int actionIndex);
@@ -68,6 +71,7 @@ private:
     PriorityBoard *m_boards[2];  // [0] active, [1] inactive
     TrayIcon *m_tray = nullptr;
     QString m_hotkeyError;
+    bool m_geometryRestored = false;
     int m_trayAttempts = 0;
     QList<QAction *> m_folderActions;  // need a selected folder
     QAction *m_toggleAction = nullptr;

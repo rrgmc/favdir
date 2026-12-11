@@ -139,8 +139,9 @@ int main(int argc, char *argv[])
     fill(store);
 
     MainWindow window(&store);
-    window.resize(720, 605);
     window.showAndFocus();
+    // After the show, which restores the size saved last time.
+    window.resize(720, 605);
     // Let the window lay out and paint before grabbing it.
     for (int i = 0; i < 20; ++i) {
         QApplication::processEvents();

@@ -49,7 +49,7 @@ actions on them. `README.md` describes the features and the build for users.
   `GlobalHotkey_<platform>.cpp` per platform) and `SingleInstance`.
 - Libraries: `favdir_core` (model and actions) and `favdir_ui` (widgets), so tests can link them.
   `main.cpp` and `src/platform` belong only to the `favdir` executable.
-- `tests`: `tst_folderstore`, `tst_actionrunner`, `tst_mainwindow`, which drives the window
+- `tests`: `tst_folderstore`, `tst_actionrunner`, `tst_dialogscreens`, `tst_mainwindow`, which drives the window
   with key presses on the offscreen platform, and `tst_updatenotifier`, which runs the update
   check against a manifest file with QSettings in a temporary INI file.
 
@@ -95,6 +95,12 @@ actions on them. `README.md` describes the features and the build for users.
   window on an empty desktop), and `WinDesktop::keepDialogsWithOwner` moves each dialog
   that opens on another desktop to its owner's (`IVirtualDesktopManager`). On macOS,
   `MacApp::moveToActiveSpace` gives the window the move-to-active-Space behaviour instead.
+- On Windows, Qt keeps a dialog inside the screen it has on record for its owner window, and that
+  record goes stale when the window was created before a monitor woke (sign-in) or a monitor
+  went away and came back, so dialogs opened on another monitor. `DialogScreens::install` places
+  such a dialog on the screen that holds the window, centred on it. The main window restores its
+  saved geometry on its first show, not when it is created hidden at sign-in, so it lands on the
+  monitors present then.
 - Qt's macOS style (6.8 to 6.10) draws no usable check boxes in item views on macOS 27, at most
   a misplaced one on the first row. `ItemCheckStyle::apply` gives a view a style that paints them
   in code instead; use it on every view with checkable items.
