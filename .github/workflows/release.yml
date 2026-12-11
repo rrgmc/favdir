@@ -1,6 +1,6 @@
 name: release
 
-# Pushing a tag vX.Y.Z checks it, builds and tests favdir, makes the Windows setup and the
+# Pushing a tag vX.Y.Z checks it, runs the full CI, builds and tests favdir, makes the Windows setup and the
 # notarised macOS disk image, then publishes the GitHub release with both attached. Nothing is
 # published unless both builds succeed. To redo it for an existing tag, run the workflow by hand
 # with the tag: the code comes from the tag, this file from the branch it runs on, and the files
@@ -32,9 +32,15 @@ jobs:
   # The tag is vX.Y.Z (or vX.Y.Z-rc.N, a prerelease) and on master. The version is the tag's:
   # nothing in the tree holds it, and the builds pass it as -DFAVDIR_VERSION.
   check:
-    uses: RangelReale/personal-ai-rules/.github/workflows/release-check.yml@v0.6.0
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-check.yml@v0.12.0
     with:
       tag: ${{ inputs.tag || github.ref_name }}
+
+  # Every platform must pass CI before the release is published. On a tag push this is the tag's
+  # code; on a manual run, the branch it runs on.
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
 
   windows-setup:
     needs: check
@@ -198,10 +204,10 @@ jobs:
   # its download keys are set explicitly, so renaming a file fails the release instead of
   # silently dropping a platform.
   publish:
-    needs: [check, windows-setup, macos-dmg]
+    needs: [check, ci, windows-setup, macos-dmg]
     permissions:
       contents: write
-    uses: RangelReale/personal-ai-rules/.github/workflows/release-publish.yml@v0.6.0
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-publish.yml@v0.12.0
     with:
       tag: ${{ needs.check.outputs.tag }}
       version: ${{ needs.check.outputs.version }}
