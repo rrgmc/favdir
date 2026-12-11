@@ -125,20 +125,23 @@ actions on them. `README.md` describes the features and the build for users.
 - `master` is protected: changes go through a pull request whose branch is up to date with
   `master`, and the `CI result` check must pass. Admins are held to it too.
 - `.github/workflows/ci.yml` calls the shared workflows of `RangelReale/personal-ai-rules`,
-  pinned to a tag (`@v0.6.0`). It runs on pull requests and on pushes to `master`, and skips the
-  build when a change touches only documentation or the paths in its `ignore` list (`tools/`,
-  `scripts/release-macos.sh`, `Taskfile.yml`). Pull requests build Windows only; `master`, and a
-  change to `scripts/setup.*` (the Qt pin), build Windows and macOS. Its `CI result` job, the only
+  pinned to a tag (`@v0.12.0`). It runs on pull requests, on pushes to `master`, in the merge
+  queue and from the release, and skips the build when a change touches only documentation or the
+  paths in its `ignore` list (`tools/`, `scripts/release-macos.sh`, `Taskfile.yml`). The CI is
+  tiered: pull requests build Windows, plus macOS when a file in its `platforms` line changed;
+  `master`, the release, a change to `scripts/setup.*` (the Qt pin) or to a workflow, and the
+  label `ci:full` build Windows and macOS. `platforms` lists only whole files: a pull request that
+  changes an `#ifdef Q_OS_*` block in a shared file needs `ci:full`. Its `CI result` job, the only
   required check, passes when the build passed or was skipped: keep it that way, so the jobs can
   change without changing the branch protection. When a folder or a job is added, update the
   path rules in the same change.
 - `release.yml` runs when a tag `vX.Y.Z` is pushed: the shared `release-check` checks the tag,
-  the two jobs here build with that version (`-DFAVDIR_VERSION`) and make the Windows setup and
+  `ci` runs the full CI on it, the two jobs here build with that version (`-DFAVDIR_VERSION`) and make the Windows setup and
   the notarised macOS disk image, and the shared `release-publish` publishes the release with
-  both (or replaces the files of one that exists). Nothing is published unless both builds
-  succeed. The tag is the version; nothing in the tree is bumped for a release.
+  both (or replaces the files of one that exists). Nothing is published unless the CI and both
+  builds succeed. The tag is the version; nothing in the tree is bumped for a release.
 - Every pull request that changes what people who use favdir notice adds a fragment in
-  `changelog.d/` (see its `README.md`); others get the `no-changelog` label. A release merges
+  `changelog.d/` (see its `README.md`); others add none, and CI does not require one. A release merges
   the fragments into `CHANGELOG.md`, whose section for the version becomes the release notes.
 
 ## Public repository

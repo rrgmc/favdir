@@ -65,6 +65,10 @@ library actions first, then the folder's own.
 To show or hide library actions on one folder, press F2, or right-click the folder and use
 **Library actions**. A folder can also have actions of its own, which no other folder sees.
 
+When a folder is in a git repository, its right-click menu also has **Open on GitHub** (or
+GitLab, Bitbucket, Azure DevOps, or the remote's host), which opens the repository's page in
+your browser. With several remotes, **Open source page** lists each one, `origin` first.
+
 Every action has:
 
 - a **name**, shown on its button;

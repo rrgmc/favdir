@@ -8,11 +8,13 @@
 #include "SettingsDialog.h"
 #include "TrayIcon.h"
 #include "actions/ActionRunner.h"
+#include "actions/GitRemote.h"
 #include "model/FolderStore.h"
 
 #include <QApplication>
 #include <QClipboard>
 #include <QCloseEvent>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -643,6 +645,31 @@ void MainWindow::editSettings()
     }
 }
 
+void MainWindow::addSourcePageActions(QMenu &menu, const QString &path)
+{
+    // Read when the menu opens, so it follows the repository's remotes as they change.
+    const QList<GitRemote::Remote> remotes = GitRemote::remotes(path);
+    if (remotes.isEmpty())
+        return;
+    menu.addSeparator();
+    const auto open = [this](const QUrl &url) {
+        if (!QDesktopServices::openUrl(url))
+            showMessage(tr("Could not open %1.").arg(url.toDisplayString()), true);
+    };
+    if (remotes.size() == 1) {
+        const QUrl url = remotes.first().webUrl;
+        menu.addAction(tr("Open on %1").arg(GitRemote::siteName(url)), this,
+                       [open, url] { open(url); });
+        return;
+    }
+    QMenu *sub = menu.addMenu(tr("Open &source page"));
+    for (const GitRemote::Remote &r : remotes) {
+        const QUrl url = r.webUrl;
+        sub->addAction(tr("%1 on %2").arg(r.name, GitRemote::siteName(url)), this,
+                       [open, url] { open(url); });
+    }
+}
+
 void MainWindow::showContextMenu(const QUuid &id, const QPoint &globalPos)
 {
     const Folder *f = m_store->folder(id);
@@ -676,6 +703,7 @@ void MainWindow::showContextMenu(const QUuid &id, const QPoint &globalPos)
     }
     menu.addAction(f->active ? tr("Make &inactive") : tr("Make &active"), this,
                    &MainWindow::toggleActive);
+    addSourcePageActions(menu, f->path);
     menu.addSeparator();
     QAction *copy = menu.addAction(tr("&Copy path"), this, [this, id] { copyPath(id); });
     copy->setShortcut(QKeySequence(QKeySequence::Copy));

@@ -8,6 +8,7 @@
 class FolderStore;
 class PriorityBoard;
 class QLineEdit;
+class QMenu;
 class QTabWidget;
 class TrayIcon;
 
@@ -64,6 +65,7 @@ private:
     void editActions();
     void editSettings();
     void showContextMenu(const QUuid &id, const QPoint &globalPos);
+    void addSourcePageActions(QMenu &menu, const QString &path);
 
     FolderStore *m_store;
     QLineEdit *m_filter;
