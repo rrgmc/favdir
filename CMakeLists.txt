@@ -44,6 +44,7 @@ qt_add_library(favdir_core STATIC
     src/actions/ActionRunner.h src/actions/ActionRunner.cpp
     src/actions/ActionTemplates.h src/actions/ActionTemplates.cpp
     src/actions/DefaultActions.h src/actions/DefaultActions.cpp
+    src/actions/GitRemote.h src/actions/GitRemote.cpp
 )
 target_include_directories(favdir_core PUBLIC src)
 target_link_libraries(favdir_core PUBLIC Qt6::Gui)
@@ -134,7 +135,7 @@ endif()
 
 enable_testing()
 
-foreach(test_name tst_folderstore tst_actionrunner tst_mainwindow tst_updatenotifier)
+foreach(test_name tst_folderstore tst_actionrunner tst_gitremote tst_mainwindow tst_updatenotifier)
     qt_add_executable(${test_name} tests/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE favdir_ui Qt6::Test)
     # TAP: the plain-text logger prints nothing when stdout is a pipe on Windows.
