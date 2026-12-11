@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.11.0] - 2026-12-11
+
+### Added
+
+- Right-clicking a folder inside a git repository offers to open its page on GitHub, GitLab,
+  Bitbucket, Azure DevOps or another host in the browser.
+
+### Fixed
+
+- On Windows with several monitors, dialogs open on the monitor of the favdir window, and the
+  window reopens on the monitor it was on, also after favdir started at sign-in before every
+  monitor was on.
+
 ## [1.10.0] - 2026-11-28
 
 ### Added
