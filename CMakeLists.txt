@@ -56,6 +56,7 @@ endif()
 qt_add_library(favdir_ui STATIC
     src/ui/ActionTableEditor.h src/ui/ActionTableEditor.cpp
     src/ui/ActionsDialog.h src/ui/ActionsDialog.cpp
+    src/ui/DialogScreens.h src/ui/DialogScreens.cpp
     src/ui/FolderDelegate.h src/ui/FolderDelegate.cpp
     src/ui/FolderDialog.h src/ui/FolderDialog.cpp
     src/ui/Icons.h src/ui/Icons.cpp
@@ -81,7 +82,7 @@ else()
 endif()
 if(WIN32)
     target_sources(favdir_ui PRIVATE src/ui/LoginItem_win.cpp src/ui/WinDesktop.h
-        src/ui/WinDesktop.cpp)
+        src/ui/WinDesktop.cpp src/ui/DialogScreens_win.cpp)
     target_link_libraries(favdir_ui PUBLIC Ole32 Dwmapi)
 elseif(NOT APPLE)
     target_sources(favdir_ui PRIVATE src/ui/LoginItem_none.cpp)
@@ -135,7 +136,8 @@ endif()
 
 enable_testing()
 
-foreach(test_name tst_folderstore tst_actionrunner tst_gitremote tst_mainwindow tst_updatenotifier)
+foreach(test_name tst_folderstore tst_actionrunner tst_dialogscreens tst_gitremote
+        tst_mainwindow tst_updatenotifier)
     qt_add_executable(${test_name} tests/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE favdir_ui Qt6::Test)
     # TAP: the plain-text logger prints nothing when stdout is a pipe on Windows.

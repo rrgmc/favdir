@@ -9,6 +9,7 @@
 #include "ui/MainWindow.h"
 #include "ui/UpdateNotifier.h"
 #ifdef Q_OS_WIN
+#include "ui/DialogScreens.h"
 #include "ui/WinDesktop.h"
 #endif
 
@@ -93,6 +94,7 @@ int main(int argc, char *argv[])
 #endif
 #ifdef Q_OS_WIN
     WinDesktop::keepDialogsWithOwner();
+    DialogScreens::install();
 #endif
 
     // Starting at sign-in keeps favdir in the tray until it is called. Windows passes --hidden;
