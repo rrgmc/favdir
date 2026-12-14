@@ -53,7 +53,8 @@ private:
     void restoreSavedGeometry();
     void saveGeometryState();
 
-    void runAction(const QUuid &folderId, int actionIndex);
+    // Returns whether the action started.
+    bool runAction(const QUuid &folderId, int actionIndex);
     void addFolder();
     void addFolderPath(const QString &path);
     void editFolder();

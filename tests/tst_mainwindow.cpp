@@ -1,4 +1,6 @@
 #include "model/FolderStore.h"
+#include "model/SectionModel.h"
+#include "ui/FolderDelegate.h"
 #include "ui/ActionTableEditor.h"
 #include "ui/MainWindow.h"
 #include "ui/PriorityBoard.h"
@@ -195,6 +197,36 @@ private slots:
         m_window->statusBar()->clearMessage();
         key(Qt::Key_2);
         QCOMPARE(m_window->statusBar()->currentMessage(), QString());
+    }
+
+    void chipClicksRunAction()
+    {
+        auto *board = qobject_cast<PriorityBoard *>(
+            m_window->findChild<QTabWidget *>()->currentWidget());
+        QVERIFY(board);
+        SectionView *view = nullptr;
+        for (SectionView *v : board->findChildren<SectionView *>())
+            if (v->model()->rowCount() > 0
+                && v->model()->index(0, 0).data().toString() == QStringLiteral("a"))
+                view = v;
+        QVERIFY(view);
+        const QModelIndex first = view->model()->index(0, 0);
+        const QList<QRect> chips = FolderDelegate::chipRects(
+            view->visualRect(first), view->fontMetrics(),
+            first.data(SectionModel::ActionNamesRole).toStringList());
+        QCOMPARE(chips.size(), 1);
+        const QPoint centre = chips.first().center();
+
+        // A left click runs the action and leaves the window shown.
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, centre);
+        QCOMPARE(m_window->statusBar()->currentMessage(), QStringLiteral("Noop: a"));
+        QVERIFY(m_window->isVisible() && !m_window->isMinimized());
+
+        // A middle click runs it and hides the window (minimises it, without a tray).
+        m_window->statusBar()->clearMessage();
+        QTest::mouseClick(view->viewport(), Qt::MiddleButton, Qt::NoModifier, centre);
+        QCOMPARE(m_window->statusBar()->currentMessage(), QStringLiteral("Noop: a"));
+        QTRY_VERIFY(!m_window->isVisible() || m_window->isMinimized());
     }
 
     void copyShortcutCopiesPath()

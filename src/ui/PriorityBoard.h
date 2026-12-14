@@ -44,6 +44,7 @@ protected:
 
 signals:
     void runAction(const QUuid &folderId, int actionIndex);
+    void runActionAndHide(const QUuid &folderId, int actionIndex);
     void typed(const QString &text);
     void folderContextMenu(const QUuid &id, const QPoint &globalPos);
     void countsChanged();

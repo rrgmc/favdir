@@ -89,6 +89,7 @@ PriorityBoard::PriorityBoard(FolderStore *store, bool active, QWidget *parent)
         connect(view, &SectionView::currentFolderChanged, this,
                 [this, view](const QUuid &id) { setCurrent(view, id); });
         connect(view, &SectionView::runAction, this, &PriorityBoard::runAction);
+        connect(view, &SectionView::runActionAndHide, this, &PriorityBoard::runActionAndHide);
         connect(view, &SectionView::typed, this, &PriorityBoard::typed);
         connect(view, &SectionView::folderContextMenu, this, &PriorityBoard::folderContextMenu);
         connect(view, &SectionView::leaveTop, this, [this, index] { focusNeighbour(index, -1); });

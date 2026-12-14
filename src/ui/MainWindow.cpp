@@ -89,6 +89,11 @@ MainWindow::MainWindow(FolderStore *store, QWidget *parent)
 
     for (PriorityBoard *b : m_boards) {
         connect(b, &PriorityBoard::runAction, this, &MainWindow::runAction);
+        connect(b, &PriorityBoard::runActionAndHide, this, [this](const QUuid &id, int index) {
+            // On failure the window stays, so the error in the status bar can be read.
+            if (runAction(id, index))
+                hideWindow();
+        });
         connect(b, &PriorityBoard::folderContextMenu, this, &MainWindow::showContextMenu);
         connect(b, &PriorityBoard::countsChanged, this, &MainWindow::updateTabTitles);
         connect(b, &PriorityBoard::currentChanged, this, &MainWindow::updateFolderActions);
@@ -498,24 +503,26 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
     return QMainWindow::eventFilter(watched, event);
 }
 
-void MainWindow::runAction(const QUuid &folderId, int actionIndex)
+bool MainWindow::runAction(const QUuid &folderId, int actionIndex)
 {
     const Folder *f = m_store->folder(folderId);
     if (!f)
-        return;
+        return false;
     const QList<Action> actions = m_store->actionsFor(*f);
     if (actionIndex < 0 || actionIndex >= actions.size())
-        return;
+        return false;
     const Action &action = actions.at(actionIndex);
     QString error;
     const auto onFailure = [window = QPointer<MainWindow>(this)](const QString &message) {
         if (window)
             window->showMessage(message, true);
     };
-    if (ActionRunner::run(action, *f, &error, onFailure))
+    if (ActionRunner::run(action, *f, &error, onFailure)) {
         showMessage(tr("%1: %2").arg(action.name, f->name));
-    else
-        showMessage(error, true);
+        return true;
+    }
+    showMessage(error, true);
+    return false;
 }
 
 void MainWindow::addFolder()
