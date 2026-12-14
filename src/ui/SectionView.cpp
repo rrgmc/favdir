@@ -169,11 +169,18 @@ void SectionView::mouseMoveEvent(QMouseEvent *event)
 void SectionView::mouseReleaseEvent(QMouseEvent *event)
 {
     QModelIndex index;
-    const int chip = event->button() == Qt::LeftButton ? chipAt(event->position().toPoint(), &index)
-                                                       : -1;
+    const Qt::MouseButton button = event->button();
+    const int chip = button == Qt::LeftButton || button == Qt::MiddleButton
+                         ? chipAt(event->position().toPoint(), &index)
+                         : -1;
     QListView::mouseReleaseEvent(event);
-    if (chip >= 0)
-        emit runAction(m_model->idAt(index.row()), chip);
+    if (chip < 0)
+        return;
+    const QUuid id = m_model->idAt(index.row());
+    if (button == Qt::MiddleButton)
+        emit runActionAndHide(id, chip);
+    else
+        emit runAction(id, chip);
 }
 
 void SectionView::mouseDoubleClickEvent(QMouseEvent *event)
