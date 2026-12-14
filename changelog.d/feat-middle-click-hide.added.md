@@ -1,1 +1,0 @@
-- A middle click on a folder's action button runs the action and hides the favdir window.
