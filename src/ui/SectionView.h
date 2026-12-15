@@ -27,7 +27,8 @@ public:
 
 signals:
     void runAction(const QUuid &folderId, int actionIndex);
-    // A middle click on an action button: run the action, then hide the window.
+    // A middle click or Ctrl+click (Cmd+click on macOS) on an action button: run the action,
+    // then hide the window.
     void runActionAndHide(const QUuid &folderId, int actionIndex);
     void leaveTop();
     void leaveBottom();
