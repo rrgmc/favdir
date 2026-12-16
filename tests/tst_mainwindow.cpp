@@ -11,8 +11,10 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QDragEnterEvent>
+#include <QFile>
 #include <QImage>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
@@ -103,6 +105,46 @@ private slots:
         FolderDialog reopened(m_store.get(), withIcon, m_window.get());
         QCOMPARE(reopened.iconPath(), inside);
         QCOMPARE(reopened.folder().icon, QStringLiteral("assets/icon.png"));
+    }
+
+    // Find in folder lists an SVG icon with a preview: the setup scripts install Qt's svg plugin.
+    void folderDialogFindsSvgIcon()
+    {
+        const Folder folder = *m_store->folder(m_ids.value(QStringLiteral("a")));
+        QVERIFY(QDir(folder.path).mkpath(QStringLiteral("assets/icon")));
+        QFile svg(folder.path + QStringLiteral("/assets/icon/icon.svg"));
+        QVERIFY(svg.open(QIODevice::WriteOnly));
+        svg.write("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">"
+                  "<rect width=\"64\" height=\"64\" fill=\"teal\"/></svg>");
+        svg.close();
+
+        FolderDialog dialog(m_store.get(), folder, m_window.get());
+        QPushButton *find = nullptr;
+        for (QPushButton *b : dialog.findChildren<QPushButton *>())
+            if (b->text().startsWith(QStringLiteral("&Find in folder")))
+                find = b;
+        QVERIFY(find);
+
+        // Reads the picker once it is open, then closes it.
+        QStringList listed;
+        bool previewed = false;
+        QTimer::singleShot(0, [&] {
+            QWidget *modal = QApplication::activeModalWidget();
+            if (!modal)
+                return;
+            if (auto *list = modal->findChild<QListWidget *>()) {
+                for (int i = 0; i < list->count(); ++i) {
+                    listed.append(QDir::fromNativeSeparators(list->item(i)->text()));
+                    if (listed.last() == QStringLiteral("assets/icon/icon.svg"))
+                        previewed = !list->item(i)->icon().isNull();
+                }
+            }
+            qobject_cast<QDialog *>(modal)->reject();
+        });
+        find->click();
+        QVERIFY2(listed.contains(QStringLiteral("assets/icon/icon.svg")),
+                 qPrintable(listed.join(QStringLiteral(", "))));
+        QVERIFY(previewed);
     }
 
     void settingsDialogKeepsPlaceholderColour()
