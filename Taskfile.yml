@@ -52,12 +52,10 @@ tasks:
       - ctest --preset {{.PRESET}}
 
   run:
-    desc: Build and start favdir with a scratch data file in the build folder
+    desc: Build and start a test copy of favdir (--data), beside the installed one, its data in the build folder
     deps: [build]
-    env:
-      FAVDIR_DATA_FILE: '{{.ROOT_DIR}}/{{.BUILD_DIR}}/scratch-data.json'
     cmds:
-      - '"{{.APP}}"'
+      - '"{{.APP}}" --data "{{.ROOT_DIR}}/{{.BUILD_DIR}}/scratch"'
 
   install:
     desc: Copy the app and its Qt runtime into dist/

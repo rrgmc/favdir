@@ -4,6 +4,7 @@
 #include "FolderDialog.h"
 #include "Icons.h"
 #include "LoginItem.h"
+#include "model/TestMode.h"
 #include "PriorityBoard.h"
 #include "SettingsDialog.h"
 #include "TrayIcon.h"
@@ -66,7 +67,7 @@ MainWindow::MainWindow(FolderStore *store, QWidget *parent)
     , m_filter(new QLineEdit(this))
     , m_tabs(new QTabWidget(this))
 {
-    setWindowTitle(QStringLiteral("favdir"));
+    setWindowTitle(TestMode::appTitle());
     setWindowIcon(Icons::appIcon());
     resize(720, 760);
 
@@ -293,7 +294,7 @@ void MainWindow::createTray()
     });
     menu->addSeparator();
     menu->addAction(tr("Quit"), qApp, &QApplication::quit);
-    m_tray = new TrayIcon(Icons::trayIcon(), QStringLiteral("favdir"), menu, this);
+    m_tray = new TrayIcon(Icons::trayIcon(), TestMode::appTitle(), menu, this);
     connect(m_tray, &TrayIcon::triggered, this, &MainWindow::toggleFromTray);
     // Started hidden at sign-in: favdir lives only in the tray. Checked once main() has had the
     // chance to show the window.
@@ -634,7 +635,8 @@ void MainWindow::editSettings()
         return;
     m_store->setSettings(dialog.settings());
 
-    if (!LoginItem::isSupported() || dialog.startAtSignIn() == LoginItem::isEnabled())
+    // A test copy leaves the installed favdir's sign-in entry alone.
+    if (!LoginItem::isSupported() || TestMode::isOn() || dialog.startAtSignIn() == LoginItem::isEnabled())
         return;
     QString error;
     if (!LoginItem::setEnabled(dialog.startAtSignIn(), &error)) {

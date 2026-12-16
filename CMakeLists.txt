@@ -43,6 +43,7 @@ qt_add_library(favdir_core STATIC
     src/model/FolderStore.h src/model/FolderStore.cpp
     src/model/IconFinder.h src/model/IconFinder.cpp
     src/model/SectionModel.h src/model/SectionModel.cpp
+    src/model/TestMode.h src/model/TestMode.cpp
     src/actions/ActionRunner.h src/actions/ActionRunner.cpp
     src/actions/ActionTemplates.h src/actions/ActionTemplates.cpp
     src/actions/DefaultActions.h src/actions/DefaultActions.cpp
@@ -140,7 +141,7 @@ endif()
 enable_testing()
 
 foreach(test_name tst_folderstore tst_actionrunner tst_androidicon tst_dialogscreens
-        tst_gitremote tst_iconfinder tst_mainwindow tst_updatenotifier)
+        tst_gitremote tst_iconfinder tst_mainwindow tst_testmode tst_updatenotifier)
     qt_add_executable(${test_name} tests/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE favdir_ui Qt6::Test)
     # TAP: the plain-text logger prints nothing when stdout is a pipe on Windows.

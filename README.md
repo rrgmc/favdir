@@ -183,8 +183,14 @@ Folders, actions and settings are saved as JSON:
 - Windows: `%APPDATA%\favdir\favdir\favdir.json`
 - macOS: `~/Library/Application Support/favdir/favdir/favdir.json`
 
-The environment variable `FAVDIR_DATA_FILE` points favdir at another file, which is useful for
-testing.
+### Test mode
+
+`favdir --data <folder>` runs a test copy beside the installed favdir: its data
+(`favdir.json`) and its settings (window position, update checks, in an INI file) live in
+`<folder>`, its window title and tray say `favdir (test: <folder>)`, and it leaves "Start favdir
+when I sign in" alone. `FAVDIR_DATA_FILE` alone does the same, with that file's folder.
+`task run` starts a test copy with its data in the build folder. The global hotkey is shared:
+while the installed favdir holds it, the test copy reports it as taken.
 
 The update check keeps the time of the last check and a skipped version with the window
 position (the registry on Windows, `~/Library/Preferences` on macOS). It fetches
