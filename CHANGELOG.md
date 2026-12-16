@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.14.1] - 2026-12-16
+
+### Fixed
+
+- On macOS, folder icons from Android XML files (vector drawables and adaptive icons) and SVG
+  files show again: the app now includes the image plugin that reads them.
+
 ## [1.14.0] - 2026-12-16
 
 ### Added
