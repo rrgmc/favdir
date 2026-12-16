@@ -39,6 +39,9 @@ struct Folder
 
     // The icon's absolute path, or an empty string when there is none.
     QString iconFilePath() const;
+    // Sets the icon from an absolute path (or clears it with an empty one): relative when the file
+    // is inside the folder, else absolute.
+    void setIconFilePath(const QString &file);
 
     bool inSection(bool isActive, Priority p) const { return active == isActive && priority == p; }
 

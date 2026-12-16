@@ -135,6 +135,22 @@ private slots:
     }
 
     // Files written before icons existed load with no icon and the automatic placeholder colour.
+    // An icon inside the folder is stored relative to it, one elsewhere by its absolute path.
+    void setIconFilePathRelativeInside()
+    {
+        Folder f;
+        f.path = QStringLiteral("/projects/app");
+        f.setIconFilePath(QStringLiteral("/projects/app/assets/icon.png"));
+        QCOMPARE(f.icon, QStringLiteral("assets/icon.png"));
+        QCOMPARE(f.iconFilePath(), QStringLiteral("/projects/app/assets/icon.png"));
+        f.setIconFilePath(QStringLiteral("/projects/application/icon.png"));
+        QCOMPARE(f.icon, QStringLiteral("/projects/application/icon.png"));
+        f.setIconFilePath(QStringLiteral("/projects/logo.png"));
+        QCOMPARE(f.icon, QStringLiteral("/projects/logo.png"));
+        f.setIconFilePath({});
+        QVERIFY(f.icon.isEmpty());
+    }
+
     void iconFieldsDefaultEmpty()
     {
         QFile file(m_path);

@@ -4,6 +4,7 @@
 #include "FolderDialog.h"
 #include "Icons.h"
 #include "LoginItem.h"
+#include "MissingIconsDialog.h"
 #include "model/TestMode.h"
 #include "PriorityBoard.h"
 #include "SettingsDialog.h"
@@ -11,6 +12,7 @@
 #include "actions/ActionRunner.h"
 #include "actions/GitRemote.h"
 #include "model/FolderStore.h"
+#include "model/IconFinder.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -25,6 +27,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPointer>
+#include <QProgressDialog>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTabWidget>
@@ -191,6 +194,7 @@ void MainWindow::createActions()
 
     QMenu *tools = menuBar()->addMenu(tr("&Tools"));
     QAction *library = tools->addAction(tr("&Action library…"), this, &MainWindow::editActions);
+    tools->addAction(tr("Find &missing icons…"), this, &MainWindow::findMissingIcons);
     QAction *settings = tools->addAction(tr("&Settings…"), this, &MainWindow::editSettings);
     settings->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Comma));
     settings->setMenuRole(QAction::PreferencesRole);
@@ -626,6 +630,64 @@ void MainWindow::editActions()
     ActionsDialog dialog(m_store->actions(), this);
     if (dialog.exec() == QDialog::Accepted)
         m_store->setActions(dialog.actions());
+}
+
+void MainWindow::findMissingIcons()
+{
+    const QList<Folder> folders = MissingIconsDialog::foldersWithoutIcon(m_store->folders());
+    const QString title = tr("Find missing icons");
+    if (folders.isEmpty()) {
+        QMessageBox::information(this, title, tr("Every folder already has an icon."));
+        return;
+    }
+
+    // IconFinder bounds its work per folder, but many folders still take a while.
+    QProgressDialog progress(tr("Looking for icons…"), tr("Cancel"), 0, int(folders.size()), this);
+    progress.setWindowTitle(title);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(500);
+    QList<MissingIconsDialog::Suggestion> suggestions;
+    int unmatched = 0;
+    for (qsizetype i = 0; i < folders.size(); ++i) {
+        const Folder &f = folders.at(i);
+        progress.setValue(int(i));
+        progress.setLabelText(tr("Looking in %1…").arg(f.name));
+        if (progress.wasCanceled())
+            return;
+        const QStringList found = IconFinder::find(f.path);
+        if (found.isEmpty())
+            ++unmatched;
+        else
+            suggestions.append({f.id, f.name, f.path, found});
+    }
+    progress.setValue(int(folders.size()));
+
+    if (suggestions.isEmpty()) {
+        QMessageBox::information(
+            this, title,
+            folders.size() == 1
+                ? tr("favdir found no image that looks like an icon in %1, the one folder without "
+                     "an icon.").arg(folders.first().name)
+                : tr("favdir found no image that looks like an icon in the %1 folders without one.")
+                      .arg(folders.size()));
+        return;
+    }
+    MissingIconsDialog dialog(suggestions, unmatched, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    int set = 0;
+    for (const auto &[id, path] : dialog.chosen()) {
+        const Folder *current = m_store->folder(id);
+        // Left alone if it gained an icon or lost its path meanwhile.
+        if (!current || !current->icon.isEmpty())
+            continue;
+        Folder f = *current;
+        f.setIconFilePath(path);
+        m_store->updateFolder(f);
+        ++set;
+    }
+    showMessage(set == 1 ? tr("Set the icon of 1 folder.")
+                         : tr("Set the icons of %1 folders.").arg(set));
 }
 
 void MainWindow::editSettings()

@@ -64,6 +64,8 @@ private:
     void moveBy(int delta);
     void toggleActive();
     void editActions();
+    // Suggests an icon for every folder that has none, for the user to review.
+    void findMissingIcons();
     void editSettings();
     void showContextMenu(const QUuid &id, const QPoint &globalPos);
     void addSourcePageActions(QMenu &menu, const QString &path);

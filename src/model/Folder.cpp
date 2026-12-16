@@ -63,6 +63,19 @@ QString Folder::iconFilePath() const
     return QDir::cleanPath(QDir(path).absoluteFilePath(icon));
 }
 
+void Folder::setIconFilePath(const QString &file)
+{
+    icon.clear();
+    if (file.isEmpty())
+        return;
+    const QString absolute = QDir::cleanPath(QDir::fromNativeSeparators(file));
+    const QString relative = QDir(path).relativeFilePath(absolute);
+    const bool inside = !path.isEmpty() && QDir::isRelativePath(relative)
+                        && !relative.startsWith(QLatin1String("../"))
+                        && relative != QLatin1String("..");
+    icon = inside ? relative : absolute;
+}
+
 QJsonObject Folder::toJson() const
 {
     QJsonObject obj{

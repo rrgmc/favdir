@@ -2,6 +2,7 @@
 
 #include "ActionTableEditor.h"
 #include "FolderIcon.h"
+#include "IconPickerDialog.h"
 #include "ItemCheckStyle.h"
 #include "model/FolderStore.h"
 #include "model/IconFinder.h"
@@ -29,52 +30,6 @@ namespace {
 constexpr int IdRole = Qt::UserRole + 1;
 constexpr int PreviewSize = 40;
 
-// Lists the icons IconFinder found in a folder, best first, for the user to pick one.
-class IconPickerDialog : public QDialog
-{
-public:
-    IconPickerDialog(const QString &folder, const QStringList &paths, QWidget *parent)
-        : QDialog(parent)
-        , m_list(new QListWidget(this))
-    {
-        setWindowTitle(FolderDialog::tr("Choose icon"));
-        const qreal dpr = devicePixelRatioF();
-        m_list->setIconSize(QSize(PreviewSize, PreviewSize));
-        m_list->setUniformItemSizes(true);
-        const QDir dir(folder);
-        for (const QString &path : paths) {
-            auto *item = new QListWidgetItem(
-                QIcon(FolderIcon::pixmap(path, PreviewSize, dpr)),
-                QDir::toNativeSeparators(dir.relativeFilePath(path)), m_list);
-            item->setData(Qt::UserRole, path);
-            item->setToolTip(QDir::toNativeSeparators(path));
-        }
-        m_list->setCurrentRow(0);
-        connect(m_list, &QListWidget::itemDoubleClicked, this, &QDialog::accept);
-
-        auto *label = new QLabel(
-            FolderDialog::tr("Images in this folder that look like its icon, the likeliest first:"),
-            this);
-        label->setWordWrap(true);
-        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-        connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
-        connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-        auto *layout = new QVBoxLayout(this);
-        layout->addWidget(label);
-        layout->addWidget(m_list, 1);
-        layout->addWidget(buttons);
-        resize(520, 420);
-    }
-
-    QString path() const
-    {
-        const QListWidgetItem *item = m_list->currentItem();
-        return item ? item->data(Qt::UserRole).toString() : QString();
-    }
-
-private:
-    QListWidget *m_list;
-};
 } // namespace
 
 FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidget *parent)
@@ -286,7 +241,7 @@ void FolderDialog::findIcon()
                                     "Use Choose… to pick one."));
         return;
     }
-    IconPickerDialog picker(dir, found, this);
+    IconPickerDialog picker(dir, found, {}, this);
     if (picker.exec() == QDialog::Accepted && !picker.path().isEmpty())
         setIconPath(picker.path());
 }
@@ -296,15 +251,8 @@ Folder FolderDialog::folder() const
     Folder f = m_folder;
     f.name = m_name->text().trimmed();
     f.path = folderPath();
-    f.icon.clear();
-    if (!m_iconPath.isEmpty()) {
-        // Relative when the icon is inside the folder, so it follows the folder.
-        const QString relative = QDir(f.path).relativeFilePath(m_iconPath);
-        const bool inside = !f.path.isEmpty() && QDir::isRelativePath(relative)
-                            && !relative.startsWith(QLatin1String("../"))
-                            && relative != QLatin1String("..");
-        f.icon = inside ? relative : m_iconPath;
-    }
+    // Relative when the icon is inside the folder, so it follows the folder.
+    f.setIconFilePath(m_iconPath);
     f.placeholderColor = m_placeholderColor;
     f.disabledActions.clear();
     f.addedActions.clear();
