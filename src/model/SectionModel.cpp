@@ -48,10 +48,6 @@ SectionModel::SectionModel(FolderStore *store, bool active, Priority priority, Q
     , m_priority(priority)
 {
     connect(m_store, &FolderStore::changed, this, &SectionModel::rebuild);
-    connect(m_store, &FolderStore::settingsChanged, this, [this] {
-        if (!m_ids.isEmpty())
-            emit dataChanged(index(0), index(rowCount() - 1), {PlaceholderColorRole});
-    });
     rebuild();
 }
 
@@ -102,7 +98,7 @@ QVariant SectionModel::data(const QModelIndex &index, int role) const
     case IconPathRole:
         return f->iconFilePath();
     case PlaceholderColorRole:
-        return m_store->settings().iconPlaceholderColor;
+        return f->placeholderColor;
     default:
         return {};
     }

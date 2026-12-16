@@ -74,6 +74,8 @@ QJsonObject Folder::toJson() const
     };
     if (!icon.isEmpty())
         obj.insert(QStringLiteral("icon"), icon);
+    if (placeholderColor.isValid())
+        obj.insert(QStringLiteral("placeholderColor"), placeholderColor.name(QColor::HexRgb));
     if (!disabledActions.isEmpty())
         obj.insert(QStringLiteral("disabledActions"), idsToJson(disabledActions));
     if (!addedActions.isEmpty())
@@ -92,6 +94,8 @@ Folder Folder::fromJson(const QJsonObject &obj)
     f.name = obj.value(QStringLiteral("name")).toString();
     f.path = obj.value(QStringLiteral("path")).toString();
     f.icon = obj.value(QStringLiteral("icon")).toString();
+    f.placeholderColor =
+        QColor::fromString(obj.value(QStringLiteral("placeholderColor")).toString());
     f.active = obj.value(QStringLiteral("active")).toBool(true);
     f.priority = priorityFromKey(obj.value(QStringLiteral("priority")).toString());
     f.disabledActions = idsFromJson(obj.value(QStringLiteral("disabledActions")));

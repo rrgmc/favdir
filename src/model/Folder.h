@@ -2,6 +2,7 @@
 
 #include "Action.h"
 
+#include <QColor>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -24,6 +25,9 @@ struct Folder
     // Image shown at the start of the row; empty shows the placeholder box. A file inside the
     // folder is stored relative to it, so the icon follows the folder when its path changes.
     QString icon;
+    // Fill of the placeholder box shown when there is no icon; invalid follows the row
+    // background.
+    QColor placeholderColor;
     bool active = true;
     Priority priority = Priority::High;
     // Library actions marked "all folders" that this folder hides. An exclusion list, so that

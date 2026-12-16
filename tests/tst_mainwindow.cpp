@@ -6,7 +6,6 @@
 #include "ui/MainWindow.h"
 #include "ui/PriorityBoard.h"
 #include "ui/SectionView.h"
-#include "ui/SettingsDialog.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -147,15 +146,18 @@ private slots:
         QVERIFY(previewed);
     }
 
-    void settingsDialogKeepsPlaceholderColour()
+    // Each folder keeps its own placeholder colour.
+    void folderDialogKeepsPlaceholderColour()
     {
-        Settings settings = m_store->settings();
-        settings.iconPlaceholderColor = QColor(0x20, 0x40, 0x60);
-        SettingsDialog dialog(settings, QString(), true, m_window.get());
-        QCOMPARE(dialog.settings().iconPlaceholderColor, QColor(0x20, 0x40, 0x60));
+        Folder folder = *m_store->folder(m_ids.value(QStringLiteral("a")));
+        folder.placeholderColor = QColor(0x20, 0x40, 0x60);
+        FolderDialog dialog(m_store.get(), folder, m_window.get());
+        QCOMPARE(dialog.placeholderColor(), QColor(0x20, 0x40, 0x60));
+        QCOMPARE(dialog.folder().placeholderColor, QColor(0x20, 0x40, 0x60));
         dialog.setPlaceholderColor({});
-        QVERIFY(!dialog.settings().iconPlaceholderColor.isValid());
-        QCOMPARE(dialog.settings().hotkey, settings.hotkey);
+        QVERIFY(!dialog.folder().placeholderColor.isValid());
+        dialog.setPlaceholderColor(QColor(Qt::red));
+        QCOMPARE(dialog.folder().placeholderColor, QColor(Qt::red));
     }
 
     void cleanup()
