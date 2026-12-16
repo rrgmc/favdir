@@ -20,7 +20,7 @@ if(FAVDIR_QT_SUBDIR)
     list(PREPEND CMAKE_PREFIX_PATH "${favdir_qt_root}/${FAVDIR_QT_SUBDIR}")
 endif()
 
-find_package(Qt6 6.10 REQUIRED COMPONENTS Widgets Network Test)
+find_package(Qt6 6.10 REQUIRED COMPONENTS Widgets Network Svg Test)
 qt_standard_project_setup()
 
 # Shared code from personal-ai-shared: only the update-check module (shared::update_check), which
@@ -50,7 +50,9 @@ qt_add_library(favdir_core STATIC
     src/actions/GitRemote.h src/actions/GitRemote.cpp
 )
 target_include_directories(favdir_core PUBLIC src)
-target_link_libraries(favdir_core PUBLIC Qt6::Gui)
+# Qt6::Svg: SVG and Android XML icons are read through Qt's svg image plugin, and macdeployqt
+# deploys that plugin only into an app that links Qt SVG.
+target_link_libraries(favdir_core PUBLIC Qt6::Gui Qt6::Svg)
 if(WIN32)
     target_link_libraries(favdir_core PUBLIC Userenv)
 endif()
