@@ -60,8 +60,8 @@ either:
 - **Optional**: it appears on no folder until you add it to one. Use this for tools that only
   some folders need, such as "Open in PyCharm" or "Run the dev server".
 
-Click a button on a folder to run its action. A middle click runs it and also hides the favdir
-window.
+Click a button on a folder to run its action. A middle click, Ctrl+click on Windows or Cmd+click
+on macOS runs it and also hides the favdir window.
 
 Reorder actions in either table by dragging a row, with Move up / Move down, or with
 Ctrl+Shift+Up and Ctrl+Shift+Down. The buttons on a folder are numbered in this order:

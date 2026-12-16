@@ -270,6 +270,14 @@ private slots:
         QTest::mouseClick(view->viewport(), Qt::MiddleButton, Qt::NoModifier, centre);
         QCOMPARE(m_window->statusBar()->currentMessage(), QStringLiteral("Noop: a"));
         QTRY_VERIFY(!m_window->isVisible() || m_window->isMinimized());
+
+        // Ctrl+click (Cmd+click on macOS) does the same.
+        m_window->showAndFocus();
+        QTRY_VERIFY(m_window->isVisible() && !m_window->isMinimized());
+        m_window->statusBar()->clearMessage();
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::ControlModifier, centre);
+        QCOMPARE(m_window->statusBar()->currentMessage(), QStringLiteral("Noop: a"));
+        QTRY_VERIFY(!m_window->isVisible() || m_window->isMinimized());
     }
 
     void copyShortcutCopiesPath()

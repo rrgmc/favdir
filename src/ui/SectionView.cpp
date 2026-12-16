@@ -177,7 +177,9 @@ void SectionView::mouseReleaseEvent(QMouseEvent *event)
     if (chip < 0)
         return;
     const QUuid id = m_model->idAt(index.row());
-    if (button == Qt::MiddleButton)
+    // Cmd+click on macOS (Qt's Control modifier), whose touchpads have no middle button;
+    // Ctrl+click on Windows.
+    if (button == Qt::MiddleButton || (event->modifiers() & Qt::ControlModifier))
         emit runActionAndHide(id, chip);
     else
         emit runAction(id, chip);
