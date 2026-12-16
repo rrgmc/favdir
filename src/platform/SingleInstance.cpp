@@ -1,5 +1,7 @@
 #include "SingleInstance.h"
 
+#include "model/TestMode.h"
+
 #include <QCryptographicHash>
 #include <QDir>
 #include <QLocalServer>
@@ -13,11 +15,11 @@ constexpr char ShowCommand[] = "show\n";
 SingleInstance::SingleInstance(QObject *parent)
     : QObject(parent)
 {
-    // Per user: the home path is unique per account on both platforms.
-    const QByteArray hash = QCryptographicHash::hash(QDir::homePath().toUtf8(),
-                                                     QCryptographicHash::Sha1)
-                                .toHex()
-                                .left(12);
+    // Per user: the home path is unique per account on both platforms. A test copy adds its
+    // folder, so it runs beside the installed one (and a second start of it still finds it).
+    const QString key = QDir::homePath() + TestMode::instanceKey();
+    const QByteArray hash =
+        QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha1).toHex().left(12);
     m_name = QStringLiteral("favdir-") + QString::fromLatin1(hash);
 }
 

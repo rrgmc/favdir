@@ -1,4 +1,5 @@
 #include "model/FolderStore.h"
+#include "model/TestMode.h"
 #include "platform/GlobalHotkey.h"
 #include "platform/SingleInstance.h"
 #include "ui/Icons.h"
@@ -14,6 +15,7 @@
 #endif
 
 #include <QApplication>
+#include <QCommandLineParser>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -51,13 +53,29 @@ int main(int argc, char *argv[])
     QApplication::setWindowIcon(Icons::appIcon());
     QApplication::setQuitOnLastWindowClosed(false);
 
+    QCommandLineParser parser;
+    const QCommandLineOption help = parser.addHelpOption();
+    const QCommandLineOption hiddenOption(
+        QStringLiteral("hidden"), QStringLiteral("Start in the tray without the window, as at sign-in."));
+    const QCommandLineOption dataOption(
+        QStringLiteral("data"),
+        QStringLiteral("Test mode: keep the data and the settings in <folder>, and run beside the "
+                       "installed favdir."),
+        QStringLiteral("folder"));
+    parser.addOption(hiddenOption);
+    parser.addOption(dataOption);
+    // parse(), not process(): an argument favdir does not know is no reason to stop.
+    parser.parse(app.arguments());
+    if (parser.isSet(help))
+        parser.showHelp();
+    // Before the lock and before any QSettings: a test copy has its own of both.
+    TestMode::setUp(parser.value(dataOption));
+
     SingleInstance instance;
     if (!instance.start())
         return 0;
 
-    // FAVDIR_DATA_FILE points at another data file, for testing.
-    const QString dataFile = qEnvironmentVariable("FAVDIR_DATA_FILE");
-    FolderStore store(dataFile.isEmpty() ? FolderStore::defaultFilePath() : dataFile);
+    FolderStore store(TestMode::isOn() ? TestMode::dataFile() : FolderStore::defaultFilePath());
     loadStore(store);
     if (store.isNew())
         store.save();
@@ -99,7 +117,7 @@ int main(int argc, char *argv[])
 
     // Starting at sign-in keeps favdir in the tray until it is called. Windows passes --hidden;
     // macOS passes no arguments, so LoginItem reads it from the launch event.
-    const bool hidden = app.arguments().contains(QStringLiteral("--hidden"));
+    const bool hidden = parser.isSet(hiddenOption);
     LoginItem::whenLaunched([&window, hidden](bool atSignIn) {
         if (!hidden && !atSignIn)
             window.showAndFocus();

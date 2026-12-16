@@ -28,8 +28,9 @@ actions on them. `README.md` describes the features and the build for users.
   window only hides it to the tray; quit from the tray menu. Do not kill an instance you did
   not start.
 - Starting favdir while another instance runs only tells that instance to show itself
-  (`SingleInstance`). To try a build without touching the user's data, set
-  `FAVDIR_DATA_FILE` to a scratch file.
+  (`SingleInstance`). Try a build in the real app with `task run` or `favdir --data <folder>`:
+  a test copy that runs beside the installed favdir, with its own data and settings. Never stop
+  the installed one.
 
 ## Layout
 

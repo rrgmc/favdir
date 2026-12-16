@@ -1,6 +1,7 @@
 #include "SettingsDialog.h"
 
 #include "LoginItem.h"
+#include "model/TestMode.h"
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -58,6 +59,11 @@ SettingsDialog::SettingsDialog(const Settings &settings, const QString &hotkeyEr
     // The OS holds this state, so read it each time rather than storing it in Settings.
     if (LoginItem::isSupported()) {
         m_startAtSignIn->setChecked(LoginItem::isEnabled());
+        // The sign-in entry starts the installed favdir: a test copy leaves it alone.
+        if (TestMode::isOn()) {
+            m_startAtSignIn->setEnabled(false);
+            m_startAtSignIn->setToolTip(tr("Set in the installed favdir, not in a test copy"));
+        }
         form->addRow(QString(), m_startAtSignIn);
     } else {
         m_startAtSignIn->hide();
