@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QList>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 
@@ -14,6 +16,11 @@ namespace IconFinder {
 // folders and the usual build and dependency folders, and stops after a fixed amount of work,
 // so a huge folder costs no more than a small one.
 QStringList find(const QString &folder, int limit = 30);
+
+// The size of each image in the file, in the order of QImageReader's image numbers (one for most
+// formats, several for .ico and .icns); invalid for an image that cannot be read. Formats that
+// do not tell the size up front (ICNS) are decoded to learn it.
+QList<QSize> imageSizes(const QString &path);
 
 // The image formats a candidate may have: the icon formats Qt can read here.
 QStringList readableSuffixes();

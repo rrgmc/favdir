@@ -8,6 +8,7 @@
 #include <QQueue>
 #include <QRegularExpression>
 #include <QSet>
+#include <QSysInfo>
 
 #include <algorithm>
 
@@ -119,20 +120,30 @@ bool isTestFolder(const QString &name)
 // drawn by favdir's own reading of the format, so below a large bitmap of the same icon.
 constexpr int AndroidXmlScore = 12;
 
+// The icon format of the system favdir runs on comes before the other one, so a project with
+// both shows its .ico on Windows and its .icns on macOS.
 int formatScore(const QString &suffix)
 {
-    if (suffix == QLatin1String("ico") || suffix == QLatin1String("icns")
-        || suffix == QLatin1String("svg") || suffix == QLatin1String("svgz"))
+    static const bool macOS = QSysInfo::productType() == QLatin1String("macos");
+    if (suffix == QLatin1String("ico"))
+        return macOS ? 8 : 10;
+    if (suffix == QLatin1String("icns"))
+        return macOS ? 10 : 8;
+    if (suffix == QLatin1String("svg") || suffix == QLatin1String("svgz"))
         return 10;
     if (suffix == QLatin1String("png"))
         return 6;
     return 0;
 }
 
+// By the largest image in the file: an .ico or .icns holds several sizes.
 int sizeScore(const QString &path)
 {
-    QImageReader reader(path);
-    const QSize size = reader.size();
+    QSize size;
+    for (const QSize &s : IconFinder::imageSizes(path)) {
+        if (std::min(s.width(), s.height()) > std::min(size.width(), size.height()))
+            size = s;
+    }
     if (!size.isValid() || size.isEmpty())
         return 0;
     const int small = std::min(size.width(), size.height());
@@ -159,6 +170,25 @@ struct Candidate
 };
 
 } // namespace
+
+QList<QSize> IconFinder::imageSizes(const QString &path)
+{
+    QImageReader reader(path);
+    const int count = std::max(reader.imageCount(), 1);
+    QList<QSize> sizes;
+    for (int i = 0; i < count; ++i) {
+        QImageReader one(path);
+        if (i > 0 && !one.jumpToImage(i)) {
+            sizes.append(QSize());
+            continue;
+        }
+        QSize size = one.size();
+        if (!size.isValid())  // ICNS tells the size only by decoding the image
+            size = one.read().size();
+        sizes.append(size);
+    }
+    return sizes;
+}
 
 QStringList IconFinder::readableSuffixes()
 {

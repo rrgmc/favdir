@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#include <QSysInfo>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -129,6 +130,24 @@ private slots:
                    144, 144);
         QCOMPARE(relativeTo(m_root, IconFinder::find(m_root)),
                  QStringList{QStringLiteral("android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png")});
+    }
+
+    // Both icon files of a cross-platform app: the one of the system favdir runs on first. ICNS
+    // tells image sizes only by decoding, which must not cost it its size score.
+    void prefersTheSystemIconFormat()
+    {
+        QImage image(256, 256, QImage::Format_ARGB32);
+        image.fill(Qt::darkCyan);
+        QDir().mkpath(m_root + QStringLiteral("/resources"));
+        const QString ico = m_root + QStringLiteral("/resources/myproj.ico");
+        const QString icns = m_root + QStringLiteral("/resources/myproj.icns");
+        QVERIFY(image.save(ico));
+        QVERIFY(image.save(icns));
+        QCOMPARE(IconFinder::imageSizes(icns), QList<QSize>{QSize(256, 256)});
+
+        const bool macOS = QSysInfo::productType() == QLatin1String("macos");
+        QCOMPARE(IconFinder::find(m_root),
+                 macOS ? (QStringList{icns, ico}) : (QStringList{ico, icns}));
     }
 
     void missingFolderFindsNothing()
