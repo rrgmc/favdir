@@ -38,6 +38,7 @@ FetchContent_MakeAvailable(personal_ai_shared)
 # Model and actions, shared by the app and the tests.
 qt_add_library(favdir_core STATIC
     src/model/Action.h src/model/Action.cpp
+    src/model/AndroidIcon.h src/model/AndroidIcon.cpp
     src/model/Folder.h src/model/Folder.cpp
     src/model/FolderStore.h src/model/FolderStore.cpp
     src/model/IconFinder.h src/model/IconFinder.cpp
@@ -138,8 +139,8 @@ endif()
 
 enable_testing()
 
-foreach(test_name tst_folderstore tst_actionrunner tst_dialogscreens tst_gitremote
-        tst_iconfinder tst_mainwindow tst_updatenotifier)
+foreach(test_name tst_folderstore tst_actionrunner tst_androidicon tst_dialogscreens
+        tst_gitremote tst_iconfinder tst_mainwindow tst_updatenotifier)
     qt_add_executable(${test_name} tests/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE favdir_ui Qt6::Test)
     # TAP: the plain-text logger prints nothing when stdout is a pipe on Windows.
