@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.14.0] - 2026-12-16
+
+### Added
+
+- **Tools > Find missing icons…** looks for an icon in every folder that has none and lists the
+  suggestions, all checked: uncheck the ones you do not want, or choose another of the images
+  found in a folder, then set them all at once.
+
 ## [1.13.2] - 2026-12-16
 
 ### Added
