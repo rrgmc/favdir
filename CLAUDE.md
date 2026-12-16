@@ -35,7 +35,8 @@ actions on them. `README.md` describes the features and the build for users.
 
 - `src/model`: `Action`, `Folder`, `FolderStore` (JSON persistence, debounced atomic saves),
   `SectionModel` (one priority section of one tab, with filter and drag and drop), `IconFinder`
-  (ranks the images in a folder that look like its icon). No widgets.
+  (ranks the images in a folder that look like its icon), `AndroidIcon` (turns Android XML
+  vector drawables and adaptive icons into SVG). No widgets.
 - `src/actions`: `ActionRunner` (expands `{path}`/`{name}` and their `:url` forms, starts
   detached processes) and `DefaultActions` (first-run actions and default hotkey, per
   platform).
@@ -51,9 +52,9 @@ actions on them. `README.md` describes the features and the build for users.
   `GlobalHotkey_<platform>.cpp` per platform) and `SingleInstance`.
 - Libraries: `favdir_core` (model and actions) and `favdir_ui` (widgets), so tests can link them.
   `main.cpp` and `src/platform` belong only to the `favdir` executable.
-- `tests`: `tst_folderstore`, `tst_actionrunner`, `tst_dialogscreens`, `tst_iconfinder`,
-  `tst_mainwindow`, which drives the window
-  with key presses on the offscreen platform, and `tst_updatenotifier`, which runs the update
+- `tests`: `tst_folderstore`, `tst_actionrunner`, `tst_androidicon`, `tst_dialogscreens`,
+  `tst_iconfinder`, `tst_mainwindow`, which drives the window with key presses on the offscreen
+  platform, and `tst_updatenotifier`, which runs the update
   check against a manifest file with QSettings in a temporary INI file.
 
 ## Things to keep in mind
@@ -68,6 +69,12 @@ actions on them. `README.md` describes the features and the build for users.
   size, never by one project's layout. The setup scripts add `qtsvg` and `qtimageformats` to
   qtbase, so SVG, ICNS and WebP read too, and the deploy tools ship their plugins and `Qt6Svg`.
   `IconFinder::readableSuffixes()` follows what Qt can read; `tst_iconfinder` fails without them.
+- Android XML icons (`.xml`, not in `readableSuffixes()`) go through `AndroidIcon`, which
+  `FolderIcon` calls for them. `IconFinder` takes an XML file only when its root is `<vector>` or
+  `<adaptive-icon>`. Qt's SVG reader ignores `clip-path`, so `AndroidIcon::render` rounds an
+  adaptive icon's corners itself.
+- moc skips a test file with a multi-line raw string literal (no `.moc`, then link errors), so
+  test data spanning lines uses ordinary string literals.
 - The folder filter matches paths as well as names. Tests that filter must use text that
   cannot occur in a temporary folder name.
 - On macOS, Qt's `Ctrl` is the Command key and `Meta` is Control. Shortcuts that must use the
