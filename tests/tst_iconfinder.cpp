@@ -1,6 +1,7 @@
 #include "model/IconFinder.h"
 
 #include <QDir>
+#include <QFile>
 #include <QImage>
 #include <QTemporaryDir>
 #include <QTest>
@@ -12,6 +13,22 @@ void writeImage(const QString &path, int width, int height)
     QImage image(width, height, QImage::Format_ARGB32);
     image.fill(Qt::darkCyan);
     QVERIFY2(image.save(path), qPrintable(path));
+}
+
+void writeFile(const QString &path, const QByteArray &content)
+{
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile file(path);
+    QVERIFY2(file.open(QIODevice::WriteOnly), qPrintable(path));
+    file.write(content);
+}
+
+QStringList relativeTo(const QString &root, const QStringList &paths)
+{
+    QStringList result;
+    for (const QString &path : paths)
+        result.append(QDir(root).relativeFilePath(path));
+    return result;
 }
 } // namespace
 
@@ -37,11 +54,7 @@ private slots:
         writeImage(m_root + QStringLiteral("/icons/app.png"), 64, 64);
         writeImage(m_root + QStringLiteral("/logo-banner.png"), 600, 200);
 
-        const QStringList found = IconFinder::find(m_root);
-        QStringList relative;
-        for (const QString &path : found)
-            relative.append(QDir(m_root).relativeFilePath(path));
-        QCOMPARE(relative, (QStringList{
+        QCOMPARE(relativeTo(m_root, IconFinder::find(m_root)), (QStringList{
                                QStringLiteral("assets/icon-256.png"),
                                QStringLiteral("resources/myproj.png"),
                                QStringLiteral("assets/icon-16.png"),
@@ -57,7 +70,9 @@ private slots:
         writeImage(m_root + QStringLiteral("/node_modules/pkg/icon.png"), 128, 128);
         writeImage(m_root + QStringLiteral("/build/icon.png"), 128, 128);
         writeImage(m_root + QStringLiteral("/.cache/icon.png"), 128, 128);
-        writeImage(m_root + QStringLiteral("/a/b/c/d/e/icon.png"), 128, 128);
+        writeImage(m_root + QStringLiteral("/a/b/c/d/e/f/g/icon.png"), 128, 128);
+        writeFile(m_root + QStringLiteral("/res/layout/icon.xml"),
+                  "<LinearLayout xmlns:android='http://schemas.android.com/apk/res/android' />");
         QVERIFY(IconFinder::find(m_root).isEmpty());
     }
 
@@ -69,6 +84,51 @@ private slots:
         QCOMPARE(found.size(), 2);
         QCOMPARE(QFileInfo(found.first()).fileName(), QStringLiteral("icon.png"));
         QCOMPARE(IconFinder::find(m_root, 1).size(), 1);
+    }
+
+    // Android keeps the launcher icon in res/mipmap-*, as XML (an adaptive icon or a vector
+    // drawable) or as bitmaps per density, and names it ic_launcher.
+    void findsAndroidLauncherIcons()
+    {
+        const QString res = m_root + QStringLiteral("/app/src/main/res");
+        const QByteArray vector = "<vector xmlns:android='http://schemas.android.com/apk/res/android'\n"
+                  "    android:width='24dp' android:height='24dp'\n"
+                  "    android:viewportWidth='24' android:viewportHeight='24'>\n"
+                  "    <path android:fillColor='#FFFFFFFF' android:pathData='M0,0h24v24h-24z' />\n"
+                  "</vector>\n";
+        writeFile(res + QStringLiteral("/mipmap-anydpi/ic_launcher.xml"),
+                  "<adaptive-icon xmlns:android='http://schemas.android.com/apk/res/android'>\n"
+                  "    <background android:drawable='@color/ic_launcher_background' />\n"
+                  "    <foreground android:drawable='@drawable/ic_launcher_foreground' />\n"
+                  "</adaptive-icon>\n");
+        writeFile(res + QStringLiteral("/drawable/ic_launcher_foreground.xml"), vector);
+        writeFile(res + QStringLiteral("/drawable/ic_power.xml"), vector);
+        writeFile(res + QStringLiteral("/values/strings.xml"), "<resources />");
+
+        QStringList found = relativeTo(m_root, IconFinder::find(m_root));
+        QCOMPARE(found.value(0), QStringLiteral("app/src/main/res/mipmap-anydpi/ic_launcher.xml"));
+        QVERIFY(!found.contains(QStringLiteral("app/src/main/res/drawable/ic_power.xml")));
+        QVERIFY(!found.contains(QStringLiteral("app/src/main/res/values/strings.xml")));
+
+        // A large bitmap of the launcher icon comes before the XML one, a small one after.
+        writeImage(res + QStringLiteral("/mipmap-xxxhdpi/ic_launcher.png"), 192, 192);
+        writeImage(res + QStringLiteral("/mipmap-mdpi/ic_launcher.png"), 48, 48);
+        found = relativeTo(m_root, IconFinder::find(m_root));
+        QCOMPARE(found.mid(0, 3), (QStringList{
+                                      QStringLiteral("app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"),
+                                      QStringLiteral("app/src/main/res/mipmap-anydpi/ic_launcher.xml"),
+                                      QStringLiteral("app/src/main/res/mipmap-mdpi/ic_launcher.png"),
+                                  }));
+    }
+
+    // An Android app one folder down, as in a repository whose main code is in another
+    // language.
+    void findsLauncherIconOfNestedAndroidApp()
+    {
+        writeImage(m_root + QStringLiteral("/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png"),
+                   144, 144);
+        QCOMPARE(relativeTo(m_root, IconFinder::find(m_root)),
+                 QStringList{QStringLiteral("android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png")});
     }
 
     void missingFolderFindsNothing()

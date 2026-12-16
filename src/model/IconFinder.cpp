@@ -1,5 +1,7 @@
 #include "IconFinder.h"
 
+#include "AndroidIcon.h"
+
 #include <QDir>
 #include <QFileInfo>
 #include <QImageReader>
@@ -11,7 +13,7 @@
 
 namespace {
 
-constexpr int MaxDepth = 4;             // folder levels below the root that are searched
+constexpr int MaxDepth = 6;             // folder levels below the root that are searched
 constexpr int MaxEntries = 20000;       // files and folders looked at, at most
 constexpr qint64 MaxFileSize = 4 << 20; // bigger images are pictures, not icons
 
@@ -73,13 +75,17 @@ int nameScore(const QString &name, const QString &folderKey)
     if (name == QLatin1String("icon") || name == QLatin1String("appicon")
         || name == QLatin1String("applicationicon"))
         return 100;
+    // Android's launcher icon: ic_launcher, in res/mipmap-*.
+    if (name == QLatin1String("iclauncher") || name == QLatin1String("launcher")
+        || name == QLatin1String("launchericon"))
+        return 95;
     if (!folderKey.isEmpty() && name == folderKey)
         return 90;
     if (name == QLatin1String("logo") || name == QLatin1String("applogo"))
         return 85;
     if (name == QLatin1String("favicon"))
         return 70;
-    if (name.contains(QLatin1String("icon")))
+    if (name.contains(QLatin1String("icon")) || name.contains(QLatin1String("launcher")))
         return 60;
     if (name.contains(QLatin1String("logo")))
         return 55;
@@ -108,6 +114,10 @@ bool isTestFolder(const QString &name)
     };
     return names.contains(name.toLower());
 }
+
+// Android vector drawables and adaptive icons (XML), which AndroidIcon draws: scalable, but
+// drawn by favdir's own reading of the format, so below a large bitmap of the same icon.
+constexpr int AndroidXmlScore = 12;
 
 int formatScore(const QString &suffix)
 {
@@ -209,12 +219,15 @@ QStringList IconFinder::find(const QString &folder, int limit)
                 queue.enqueue({entry.absoluteFilePath(), dir.depth + 1,
                                dir.iconFolder || name.contains(QLatin1String("icon"))
                                    || name.contains(QLatin1String("logo"))
-                                   || name == QLatin1String("branding"),
+                                   || name == QLatin1String("branding")
+                                   || name.startsWith(QLatin1String("mipmap")),
                                dir.testFolder || isTestFolder(entry.fileName())});
                 continue;
             }
             const QString suffix = entry.suffix().toLower();
-            if (!suffixes.contains(suffix) || entry.fileName().startsWith(QLatin1Char('.'))
+            const bool androidXml = suffix == QLatin1String("xml");
+            if ((!androidXml && !suffixes.contains(suffix))
+                || entry.fileName().startsWith(QLatin1Char('.'))
                 || entry.size() > MaxFileSize || entry.size() == 0)
                 continue;
 
@@ -229,8 +242,15 @@ QStringList IconFinder::find(const QString &folder, int limit)
             if (dir.testFolder)
                 score -= 20;
             score -= 4 * dir.depth;
-            score += formatScore(suffix);
-            score += sizeScore(entry.absoluteFilePath());
+            if (androidXml) {
+                // Checked last: most XML files are not drawables.
+                if (!AndroidIcon::isIconXml(entry.absoluteFilePath()))
+                    continue;
+                score += AndroidXmlScore;
+            } else {
+                score += formatScore(suffix);
+                score += sizeScore(entry.absoluteFilePath());
+            }
             if (score > 0)
                 candidates.append({entry.absoluteFilePath(), score, dir.depth});
         }
