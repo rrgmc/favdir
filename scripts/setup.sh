@@ -13,7 +13,9 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 QT_INSTALL_ROOT=${QT_ROOT:-$ROOT/.qt}
 QT_DIR="$QT_INSTALL_ROOT/$QT_VERSION/$QT_ARCH_DIR"
 
-if [ -d "$QT_DIR/lib/cmake/Qt6" ]; then
+# The svg image plugin stands for the modules beyond qtbase (qtsvg, qtimageformats): a Qt folder
+# without it, such as one an older version of this script made, gets them installed.
+if [ -d "$QT_DIR/lib/cmake/Qt6" ] && [ -f "$QT_DIR/plugins/imageformats/libqsvg.dylib" ]; then
     echo "Qt $QT_VERSION already installed at $QT_DIR"
     exit 0
 fi
@@ -23,6 +25,7 @@ if ! command -v uvx >/dev/null 2>&1; then
     exit 1
 fi
 
-uvx --from aqtinstall aqt install-qt mac desktop "$QT_VERSION" "$QT_ARCH" -O "$QT_INSTALL_ROOT" --archives qtbase
+uvx --from aqtinstall aqt install-qt mac desktop "$QT_VERSION" "$QT_ARCH" -O "$QT_INSTALL_ROOT" \
+    --archives qtbase qtsvg -m qtimageformats
 
 echo "Qt $QT_VERSION installed at $QT_DIR"

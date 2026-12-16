@@ -76,10 +76,12 @@ private slots:
         QVERIFY(IconFinder::find(m_root + QStringLiteral("/missing")).isEmpty());
     }
 
-    void readableSuffixesIncludePng()
+    // svg comes from qtsvg and icns and webp from qtimageformats, which the setup scripts install.
+    void readableSuffixesIncludeIconFormats()
     {
-        QVERIFY(IconFinder::readableSuffixes().contains(QStringLiteral("png")));
-        QVERIFY(IconFinder::readableSuffixes().contains(QStringLiteral("ico")));
+        const QStringList suffixes = IconFinder::readableSuffixes();
+        for (const char *suffix : {"png", "ico", "svg", "icns", "webp"})
+            QVERIFY2(suffixes.contains(QLatin1String(suffix)), suffix);
     }
 
 private:
