@@ -1,1 +1,0 @@
-- Folder icons can also be SVG, ICNS or WebP files, so **Find in folder…** lists them too.
