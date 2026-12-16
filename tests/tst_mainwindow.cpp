@@ -19,7 +19,9 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
+#include <QScreen>
 #include <QScrollBar>
+#include <QSettings>
 #include <QStatusBar>
 #include <QTableWidget>
 #include <QTabWidget>
@@ -264,6 +266,48 @@ private slots:
         m_window.reset();
         m_store.reset();
         m_ids.clear();
+    }
+
+    // The window comes back where it was, saved under the current monitor setup.
+    void geometryRestoredForSetup()
+    {
+        m_window.reset();
+        QSettings().remove(QStringLiteral("window"));
+        m_window = std::make_unique<MainWindow>(m_store.get());
+        m_window->showAndFocus();
+        const QRect geometry(60, 70, 400, 300);
+        m_window->setGeometry(geometry);
+        QTRY_COMPARE(m_window->geometry(), geometry);
+        m_window.reset();
+
+        QSettings settings;
+        const QString setup = settings.value(QStringLiteral("window/lastSetup")).toString();
+        QVERIFY(!setup.isEmpty());
+        QVERIFY(settings.contains(QStringLiteral("window/placements/") + setup));
+
+        m_window = std::make_unique<MainWindow>(m_store.get());
+        m_window->showAndFocus();
+        QTRY_COMPARE(m_window->geometry(), geometry);
+    }
+
+    // A geometry saved for screens that are gone lands on the screens there are.
+    void geometryFromAnotherSetupKeptOnScreen()
+    {
+        m_window.reset();
+        const QString other = QStringLiteral("9000x9000+5000+5000");
+        {
+            QSettings settings;
+            settings.remove(QStringLiteral("window"));
+            settings.setValue(QStringLiteral("window/placements/") + other,
+                              QVariantMap{{QStringLiteral("geometry"), QRect(5200, 5200, 400, 300)},
+                                          {QStringLiteral("maximized"), false}});
+            settings.setValue(QStringLiteral("window/lastSetup"), other);
+        }
+        m_window = std::make_unique<MainWindow>(m_store.get());
+        m_window->showAndFocus();
+        const QRect available = QGuiApplication::primaryScreen()->availableGeometry();
+        QTRY_VERIFY(available.contains(m_window->frameGeometry()));
+        QCOMPARE(m_window->size(), QSize(400, 300));
     }
 
     void dragNearEdgeScrollsBoard()
