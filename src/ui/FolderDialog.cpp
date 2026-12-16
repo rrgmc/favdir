@@ -105,7 +105,6 @@ FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidg
     pathRow->addWidget(browse);
 
     m_iconPreview->setFixedSize(PreviewSize, PreviewSize);
-    m_iconName->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_iconName->setMinimumWidth(80);
     m_iconName->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     auto *chooseIcon = new QPushButton(tr("C&hoose…"), this);
@@ -193,9 +192,8 @@ void FolderDialog::setIconPath(const QString &path)
                           dpr);
     }
     m_iconPreview->setPixmap(preview);
-    m_iconName->setText(m_iconPath.isEmpty() ? tr("No icon")
-                                             : QDir::toNativeSeparators(m_iconPath));
-    m_iconName->setToolTip(m_iconName->text());
+    m_iconName->setText(m_iconPath.isEmpty() ? tr("No icon") : QFileInfo(m_iconPath).fileName());
+    m_iconName->setToolTip(QDir::toNativeSeparators(m_iconPath));
     m_removeIcon->setEnabled(!m_iconPath.isEmpty());
 }
 
