@@ -252,6 +252,7 @@ void FolderDialog::chooseIcon()
     QStringList patterns;
     for (const QString &suffix : IconFinder::readableSuffixes())
         patterns.append(QStringLiteral("*.") + suffix);
+    patterns.append(QStringLiteral("*.xml"));  // Android vector drawables and adaptive icons
     const QString start = m_iconPath.isEmpty() ? folderPath() : QFileInfo(m_iconPath).absolutePath();
     const QString file = QFileDialog::getOpenFileName(
         this, tr("Choose icon"), start,
