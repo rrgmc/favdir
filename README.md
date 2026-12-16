@@ -166,8 +166,8 @@ Press F2 on a folder to set its icon:
   hidden, build and dependency folders such as `node_modules`.
 - **Remove** goes back to the placeholder box.
 
-favdir reads PNG, ICO, JPEG, GIF and BMP files; from an `.ico` with several sizes it takes the one
-that fits best. An icon inside the folder is saved relative to it, so it follows the folder when
+favdir reads SVG, PNG, ICO, ICNS, WebP, JPEG, GIF and BMP files; from an `.ico` or `.icns` with
+several sizes it takes the one that fits best. An icon inside the folder is saved relative to it, so it follows the folder when
 you change its path.
 
 Folders without an icon show a box a shade off the row background. Settings > **Icon

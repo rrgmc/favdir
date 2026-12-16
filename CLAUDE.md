@@ -65,8 +65,9 @@ actions on them. `README.md` describes the features and the build for users.
   loading: new fields need defaults in `fromJson`.
 - `Folder::icon` is relative to the folder when the file is inside it, else absolute; use
   `iconFilePath()`. `IconFinder` must stay generic: rank by file and folder names, format and
-  size, never by one project's layout. Only Qt's base image formats ship (`--archives qtbase`):
-  PNG, ICO, JPEG, GIF, BMP. `IconFinder::readableSuffixes()` follows what Qt can read.
+  size, never by one project's layout. The setup scripts add `qtsvg` and `qtimageformats` to
+  qtbase, so SVG, ICNS and WebP read too, and the deploy tools ship their plugins and `Qt6Svg`.
+  `IconFinder::readableSuffixes()` follows what Qt can read; `tst_iconfinder` fails without them.
 - The folder filter matches paths as well as names. Tests that filter must use text that
   cannot occur in a temporary folder name.
 - On macOS, Qt's `Ctrl` is the Command key and `Meta` is Control. Shortcuts that must use the
