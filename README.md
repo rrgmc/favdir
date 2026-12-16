@@ -170,8 +170,9 @@ favdir reads SVG, PNG, ICO, ICNS, WebP, JPEG, GIF and BMP files; from an `.ico` 
 several sizes it takes the one that fits best. An icon inside the folder is saved relative to it, so it follows the folder when
 you change its path.
 
-Folders without an icon show a box a shade off the row background. Settings > **Icon
-placeholder** gives it another colour, and **Use automatic** brings the shade back.
+Folders without an icon show a box a shade off the row background. **Placeholder colour**, below
+the icon in the same dialog, gives that folder's box another colour, and **Use automatic** brings
+the shade back.
 
 ## Data
 
