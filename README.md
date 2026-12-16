@@ -30,7 +30,7 @@ tool you need with one click or one key. It runs on Windows and macOS.
 
 | Key | Effect |
 |---|---|
-| Alt+Shift+F (Windows), ⌃⌥F (macOS) | Show or hide favdir from anywhere; change it in Settings |
+| Ctrl+Shift+F (Windows), ⌃⌥F (macOS) | Show or hide favdir from anywhere; change it in Settings |
 | Type | Filter by name or path |
 | Down (in the filter) | Move into the list |
 | Enter (in the filter) | Run the first action of the first match |

@@ -50,7 +50,7 @@ QString defaultHotkey()
     // use only Option and Shift, and Command+Option+Space is taken by Finder search.
     return QStringLiteral("Meta+Alt+F");
 #else
-    return QStringLiteral("Alt+Shift+F");
+    return QStringLiteral("Ctrl+Shift+F");
 #endif
 }
 
