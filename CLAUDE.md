@@ -34,13 +34,15 @@ actions on them. `README.md` describes the features and the build for users.
 ## Layout
 
 - `src/model`: `Action`, `Folder`, `FolderStore` (JSON persistence, debounced atomic saves),
-  `SectionModel` (one priority section of one tab, with filter and drag and drop). No widgets.
+  `SectionModel` (one priority section of one tab, with filter and drag and drop), `IconFinder`
+  (ranks the images in a folder that look like its icon). No widgets.
 - `src/actions`: `ActionRunner` (expands `{path}`/`{name}` and their `:url` forms, starts
   detached processes) and `DefaultActions` (first-run actions and default hotkey, per
   platform).
 - `src/ui`: widgets. `MainWindow` holds two `PriorityBoard`s (Active, Inactive), each with three
-  `SectionView`s painted by `FolderDelegate`. `UpdateNotifier` runs the update check (created in
-  `main.cpp`, so the GUI tests never touch the network).
+  `SectionView`s painted by `FolderDelegate`, which draws each folder's icon or placeholder box
+  through `FolderIcon` (image loading and cache, shared with the dialogs). `UpdateNotifier`
+  runs the update check (created in `main.cpp`, so the GUI tests never touch the network).
 - The update check comes from personal-ai-shared's `shared::update_check` (`FetchContent` at a
   tag in `CMakeLists.txt`; configure needs network once). It reads the `update.json` that
   `release.yml` attaches; its contract is `spec/update-check/` in that repository. To try a local
@@ -49,7 +51,8 @@ actions on them. `README.md` describes the features and the build for users.
   `GlobalHotkey_<platform>.cpp` per platform) and `SingleInstance`.
 - Libraries: `favdir_core` (model and actions) and `favdir_ui` (widgets), so tests can link them.
   `main.cpp` and `src/platform` belong only to the `favdir` executable.
-- `tests`: `tst_folderstore`, `tst_actionrunner`, `tst_dialogscreens`, `tst_mainwindow`, which drives the window
+- `tests`: `tst_folderstore`, `tst_actionrunner`, `tst_dialogscreens`, `tst_iconfinder`,
+  `tst_mainwindow`, which drives the window
   with key presses on the offscreen platform, and `tst_updatenotifier`, which runs the update
   check against a manifest file with QSettings in a temporary INI file.
 
@@ -60,6 +63,10 @@ actions on them. `README.md` describes the features and the build for users.
 - Library actions are either "all folders" (a folder hides one via `disabledActions`) or
   optional (a folder shows one via `addedActions`). Missing JSON fields must keep old data
   loading: new fields need defaults in `fromJson`.
+- `Folder::icon` is relative to the folder when the file is inside it, else absolute; use
+  `iconFilePath()`. `IconFinder` must stay generic: rank by file and folder names, format and
+  size, never by one project's layout. Only Qt's base image formats ship (`--archives qtbase`):
+  PNG, ICO, JPEG, GIF, BMP. `IconFinder::readableSuffixes()` follows what Qt can read.
 - The folder filter matches paths as well as names. Tests that filter must use text that
   cannot occur in a temporary folder name.
 - On macOS, Qt's `Ctrl` is the Command key and `Meta` is Control. Shortcuts that must use the
