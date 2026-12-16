@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.14.2] - 2026-12-16
+
+### Fixed
+
+- The window remembers where it was for each monitor setup, so it no longer opens on another
+  monitor after one was switched to another computer (a KVM or HDMI switcher) or had not woken
+  yet. A place saved for monitors that are gone is moved onto the ones there are.
+
 ## [1.14.1] - 2026-12-16
 
 ### Fixed
