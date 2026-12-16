@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.13.0] - 2026-12-16
+
+### Added
+
+- Each folder can show an icon at the start of its row: choose an image file, or let **Find in
+  folder…** list the images in the folder that look like its icon (named like `icon`, `logo` or
+  after the folder). Folders without one show a placeholder box, whose colour Settings can change.
+- Folder icons can also be SVG, ICNS or WebP files, so **Find in folder…** lists them too.
+
 ## [1.12.1] - 2026-12-15
 
 ### Added
