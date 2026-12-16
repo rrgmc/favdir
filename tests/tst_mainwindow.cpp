@@ -2,13 +2,16 @@
 #include "model/SectionModel.h"
 #include "ui/FolderDelegate.h"
 #include "ui/ActionTableEditor.h"
+#include "ui/FolderDialog.h"
 #include "ui/MainWindow.h"
 #include "ui/PriorityBoard.h"
 #include "ui/SectionView.h"
+#include "ui/SettingsDialog.h"
 
 #include <QApplication>
 #include <QClipboard>
 #include <QDragEnterEvent>
+#include <QImage>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QMimeData>
@@ -71,6 +74,46 @@ private slots:
         m_filter = m_window->findChild<QLineEdit *>();
         QVERIFY(m_filter);
         QTRY_COMPARE(QApplication::focusWidget(), m_filter);
+    }
+
+    // An icon inside the folder is stored relative to it, one elsewhere by its absolute path.
+    void folderDialogStoresIconPath()
+    {
+        const Folder folder = *m_store->folder(m_ids.value(QStringLiteral("a")));
+        QImage image(32, 32, QImage::Format_ARGB32);
+        image.fill(Qt::darkCyan);
+        QDir(folder.path).mkpath(QStringLiteral("assets"));
+        const QString inside = folder.path + QStringLiteral("/assets/icon.png");
+        const QString outside = m_dir.filePath(QStringLiteral("logo.png"));
+        QVERIFY(image.save(inside));
+        QVERIFY(image.save(outside));
+
+        FolderDialog dialog(m_store.get(), folder, m_window.get());
+        QVERIFY(dialog.iconPath().isEmpty());
+        QVERIFY(dialog.folder().icon.isEmpty());
+        dialog.setIconPath(QDir::toNativeSeparators(inside));
+        QCOMPARE(dialog.folder().icon, QStringLiteral("assets/icon.png"));
+        dialog.setIconPath(outside);
+        QCOMPARE(dialog.folder().icon, outside);
+        dialog.setIconPath({});
+        QVERIFY(dialog.folder().icon.isEmpty());
+
+        Folder withIcon = folder;
+        withIcon.icon = QStringLiteral("assets/icon.png");
+        FolderDialog reopened(m_store.get(), withIcon, m_window.get());
+        QCOMPARE(reopened.iconPath(), inside);
+        QCOMPARE(reopened.folder().icon, QStringLiteral("assets/icon.png"));
+    }
+
+    void settingsDialogKeepsPlaceholderColour()
+    {
+        Settings settings = m_store->settings();
+        settings.iconPlaceholderColor = QColor(0x20, 0x40, 0x60);
+        SettingsDialog dialog(settings, QString(), true, m_window.get());
+        QCOMPARE(dialog.settings().iconPlaceholderColor, QColor(0x20, 0x40, 0x60));
+        dialog.setPlaceholderColor({});
+        QVERIFY(!dialog.settings().iconPlaceholderColor.isValid());
+        QCOMPARE(dialog.settings().hotkey, settings.hotkey);
     }
 
     void cleanup()

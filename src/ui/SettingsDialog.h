@@ -6,6 +6,7 @@
 
 class QCheckBox;
 class QKeySequenceEdit;
+class QPushButton;
 
 class SettingsDialog : public QDialog
 {
@@ -21,8 +22,15 @@ public:
     // Whether favdir should start at sign-in. Only meaningful when LoginItem::isSupported().
     bool startAtSignIn() const;
 
+    // The colour chosen for icon placeholders; invalid means automatic.
+    QColor placeholderColor() const { return m_placeholderColor; }
+    void setPlaceholderColor(const QColor &color);
+
 private:
     Settings m_original;
+    QColor m_placeholderColor;
+    QPushButton *m_placeholderButton;
+    QPushButton *m_placeholderReset;
     QKeySequenceEdit *m_hotkey;
     QCheckBox *m_closeToTray;
     QCheckBox *m_startAtSignIn;

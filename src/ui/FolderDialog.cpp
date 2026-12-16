@@ -1,9 +1,12 @@
 #include "FolderDialog.h"
 
 #include "ActionTableEditor.h"
+#include "FolderIcon.h"
 #include "ItemCheckStyle.h"
 #include "model/FolderStore.h"
+#include "model/IconFinder.h"
 
+#include <QApplication>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
@@ -15,6 +18,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QPainter>
 #include <QPushButton>
 #include <QVBoxLayout>
 
@@ -22,7 +26,55 @@
 
 namespace {
 constexpr int IdRole = Qt::UserRole + 1;
-}
+constexpr int PreviewSize = 40;
+
+// Lists the icons IconFinder found in a folder, best first, for the user to pick one.
+class IconPickerDialog : public QDialog
+{
+public:
+    IconPickerDialog(const QString &folder, const QStringList &paths, QWidget *parent)
+        : QDialog(parent)
+        , m_list(new QListWidget(this))
+    {
+        setWindowTitle(FolderDialog::tr("Choose icon"));
+        const qreal dpr = devicePixelRatioF();
+        m_list->setIconSize(QSize(PreviewSize, PreviewSize));
+        m_list->setUniformItemSizes(true);
+        const QDir dir(folder);
+        for (const QString &path : paths) {
+            auto *item = new QListWidgetItem(
+                QIcon(FolderIcon::pixmap(path, PreviewSize, dpr)),
+                QDir::toNativeSeparators(dir.relativeFilePath(path)), m_list);
+            item->setData(Qt::UserRole, path);
+            item->setToolTip(QDir::toNativeSeparators(path));
+        }
+        m_list->setCurrentRow(0);
+        connect(m_list, &QListWidget::itemDoubleClicked, this, &QDialog::accept);
+
+        auto *label = new QLabel(
+            FolderDialog::tr("Images in this folder that look like its icon, the likeliest first:"),
+            this);
+        label->setWordWrap(true);
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+        connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+        auto *layout = new QVBoxLayout(this);
+        layout->addWidget(label);
+        layout->addWidget(m_list, 1);
+        layout->addWidget(buttons);
+        resize(520, 420);
+    }
+
+    QString path() const
+    {
+        const QListWidgetItem *item = m_list->currentItem();
+        return item ? item->data(Qt::UserRole).toString() : QString();
+    }
+
+private:
+    QListWidget *m_list;
+};
+} // namespace
 
 FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidget *parent)
     : QDialog(parent)
@@ -30,6 +82,9 @@ FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidg
     , m_folder(folder)
     , m_name(new QLineEdit(folder.name, this))
     , m_path(new QLineEdit(QDir::toNativeSeparators(folder.path), this))
+    , m_iconPreview(new QLabel(this))
+    , m_iconName(new QLabel(this))
+    , m_removeIcon(new QPushButton(tr("Re&move"), this))
     , m_globalActions(new QListWidget(this))
     , m_customActions(new ActionTableEditor(ActionTableEditor::Mode::Folder, this))
 {
@@ -49,6 +104,23 @@ FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidg
     pathRow->addWidget(m_path, 1);
     pathRow->addWidget(browse);
 
+    m_iconPreview->setFixedSize(PreviewSize, PreviewSize);
+    m_iconName->setMinimumWidth(80);
+    m_iconName->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    auto *chooseIcon = new QPushButton(tr("C&hoose…"), this);
+    connect(chooseIcon, &QPushButton::clicked, this, &FolderDialog::chooseIcon);
+    auto *findIcon = new QPushButton(tr("&Find in folder…"), this);
+    findIcon->setToolTip(tr("Looks in the folder for images named like an icon or a logo"));
+    connect(findIcon, &QPushButton::clicked, this, &FolderDialog::findIcon);
+    connect(m_removeIcon, &QPushButton::clicked, this, [this] { setIconPath({}); });
+    auto *iconRow = new QHBoxLayout;
+    iconRow->addWidget(m_iconPreview);
+    iconRow->addWidget(m_iconName, 1);
+    iconRow->addWidget(chooseIcon);
+    iconRow->addWidget(findIcon);
+    iconRow->addWidget(m_removeIcon);
+    setIconPath(folder.iconFilePath());
+
     auto *form = new QFormLayout;
     // macOS keeps fields at their size hint by default, which leaves the text fields narrow.
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
@@ -57,6 +129,9 @@ FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidg
     auto *pathLabel = new QLabel(tr("&Path:"), this);
     pathLabel->setBuddy(m_path);
     form->addRow(pathLabel, pathRow);
+    auto *iconLabel = new QLabel(tr("&Icon:"), this);
+    iconLabel->setBuddy(chooseIcon);
+    form->addRow(iconLabel, iconRow);
 
     for (const Action &a : store->actions()) {
         const QString label = a.allFolders ? a.name : tr("%1 (optional)").arg(a.name);
@@ -96,11 +171,89 @@ FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidg
     resize(width, std::max(520, layout->totalHeightForWidth(width)));
 }
 
+QString FolderDialog::folderPath() const
+{
+    return QDir::cleanPath(QDir::fromNativeSeparators(m_path->text().trimmed()));
+}
+
+void FolderDialog::setIconPath(const QString &path)
+{
+    m_iconPath = path.isEmpty() ? QString() : QDir::cleanPath(QDir::fromNativeSeparators(path));
+    QColor placeholder = m_store->settings().iconPlaceholderColor;
+    if (!placeholder.isValid())
+        placeholder = FolderIcon::defaultPlaceholderColor(palette());
+    const qreal dpr = devicePixelRatioF();
+    QPixmap preview(QSize(PreviewSize, PreviewSize) * dpr);
+    preview.setDevicePixelRatio(dpr);
+    preview.fill(Qt::transparent);
+    {
+        QPainter painter(&preview);
+        FolderIcon::paint(&painter, QRect(0, 0, PreviewSize, PreviewSize), m_iconPath, placeholder,
+                          dpr);
+    }
+    m_iconPreview->setPixmap(preview);
+    m_iconName->setText(m_iconPath.isEmpty() ? tr("No icon") : QFileInfo(m_iconPath).fileName());
+    m_iconName->setToolTip(QDir::toNativeSeparators(m_iconPath));
+    m_removeIcon->setEnabled(!m_iconPath.isEmpty());
+}
+
+void FolderDialog::chooseIcon()
+{
+    QStringList patterns;
+    for (const QString &suffix : IconFinder::readableSuffixes())
+        patterns.append(QStringLiteral("*.") + suffix);
+    const QString start = m_iconPath.isEmpty() ? folderPath() : QFileInfo(m_iconPath).absolutePath();
+    const QString file = QFileDialog::getOpenFileName(
+        this, tr("Choose icon"), start,
+        tr("Images (%1)").arg(patterns.join(QLatin1Char(' '))) + QStringLiteral(";;")
+            + tr("All files (*)"));
+    if (file.isEmpty())
+        return;
+    if (FolderIcon::pixmap(file, PreviewSize, devicePixelRatioF()).isNull()) {
+        QMessageBox::warning(this, windowTitle(),
+                             tr("favdir cannot read %1 as an image.")
+                                 .arg(QDir::toNativeSeparators(file)));
+        return;
+    }
+    setIconPath(file);
+}
+
+void FolderDialog::findIcon()
+{
+    const QString dir = folderPath();
+    if (dir.isEmpty() || !QFileInfo(dir).isDir()) {
+        QMessageBox::warning(this, windowTitle(), tr("The path is not an existing folder."));
+        m_path->setFocus();
+        return;
+    }
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const QStringList found = IconFinder::find(dir);
+    QApplication::restoreOverrideCursor();
+    if (found.isEmpty()) {
+        QMessageBox::information(this, windowTitle(),
+                                 tr("favdir found no image in this folder that looks like an icon. "
+                                    "Use Choose… to pick one."));
+        return;
+    }
+    IconPickerDialog picker(dir, found, this);
+    if (picker.exec() == QDialog::Accepted && !picker.path().isEmpty())
+        setIconPath(picker.path());
+}
+
 Folder FolderDialog::folder() const
 {
     Folder f = m_folder;
     f.name = m_name->text().trimmed();
-    f.path = QDir::cleanPath(QDir::fromNativeSeparators(m_path->text().trimmed()));
+    f.path = folderPath();
+    f.icon.clear();
+    if (!m_iconPath.isEmpty()) {
+        // Relative when the icon is inside the folder, so it follows the folder.
+        const QString relative = QDir(f.path).relativeFilePath(m_iconPath);
+        const bool inside = !f.path.isEmpty() && QDir::isRelativePath(relative)
+                            && !relative.startsWith(QLatin1String("../"))
+                            && relative != QLatin1String("..");
+        f.icon = inside ? relative : m_iconPath;
+    }
     f.disabledActions.clear();
     f.addedActions.clear();
     for (int i = 0; i < m_globalActions->count(); ++i) {

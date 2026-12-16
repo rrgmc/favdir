@@ -94,6 +94,78 @@ private slots:
         QCOMPARE(loaded.settings().checkForUpdates, false);
     }
 
+    void iconAndPlaceholderColourRoundTrip()
+    {
+        Folder relative = makeFolder(QStringLiteral("rel"));
+        relative.icon = QStringLiteral("assets/icon.png");
+        Folder absolute = makeFolder(QStringLiteral("abs"));
+        const QString elsewhere = m_dir.filePath(QStringLiteral("elsewhere/logo.ico"));
+        absolute.icon = elsewhere;
+        {
+            FolderStore store(m_path);
+            store.setAutoSave(false);
+            QVERIFY(store.load());
+            store.addFolder(relative);
+            store.addFolder(absolute);
+            store.addFolder(makeFolder(QStringLiteral("none")));
+            Settings settings = store.settings();
+            settings.iconPlaceholderColor = QColor(0x12, 0x34, 0x56);
+            store.setSettings(settings);
+            QVERIFY(store.save());
+        }
+        FolderStore loaded(m_path);
+        loaded.setAutoSave(false);
+        QVERIFY(loaded.load());
+        QCOMPARE(loaded.folders().at(0).icon, QStringLiteral("assets/icon.png"));
+        QCOMPARE(loaded.folders().at(0).iconFilePath(), QStringLiteral("/tmp/rel/assets/icon.png"));
+        QCOMPARE(loaded.folders().at(1).iconFilePath(), elsewhere);
+        QVERIFY(loaded.folders().at(2).icon.isEmpty());
+        QVERIFY(loaded.folders().at(2).iconFilePath().isEmpty());
+        QCOMPARE(loaded.settings().iconPlaceholderColor, QColor(0x12, 0x34, 0x56));
+
+        SectionModel model(&loaded, true, Priority::High);
+        QCOMPARE(model.index(0).data(SectionModel::IconPathRole).toString(),
+                 QStringLiteral("/tmp/rel/assets/icon.png"));
+        QCOMPARE(model.index(0).data(SectionModel::PlaceholderColorRole).value<QColor>(),
+                 QColor(0x12, 0x34, 0x56));
+    }
+
+    // Files written before icons existed load with no icon and the automatic placeholder colour.
+    void iconFieldsDefaultEmpty()
+    {
+        QFile file(m_path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(R"({"version": 1, "settings": {"hotkey": ""},
+                       "folders": [{"name": "a", "path": "/tmp/a"}]})");
+        file.close();
+        FolderStore loaded(m_path);
+        loaded.setAutoSave(false);
+        QVERIFY(loaded.load());
+        QVERIFY(loaded.folders().first().icon.isEmpty());
+        QVERIFY(!loaded.settings().iconPlaceholderColor.isValid());
+        QVERIFY(loaded.save());
+        QFile saved(m_path);
+        QVERIFY(saved.open(QIODevice::ReadOnly));
+        const QByteArray json = saved.readAll();
+        QVERIFY(!json.contains("icon"));
+        QVERIFY(!json.contains("iconPlaceholderColor"));
+    }
+
+    // Changing the placeholder colour repaints the rows.
+    void placeholderColourChangeNotifiesRows()
+    {
+        FolderStore store(m_path);
+        store.setAutoSave(false);
+        QVERIFY(store.load());
+        store.addFolder(makeFolder(QStringLiteral("a")));
+        SectionModel model(&store, true, Priority::High);
+        QSignalSpy spy(&model, &SectionModel::dataChanged);
+        Settings settings = store.settings();
+        settings.iconPlaceholderColor = QColor(Qt::red);
+        store.setSettings(settings);
+        QCOMPARE(spy.count(), 1);
+    }
+
     // Files written before the update check existed turn it on.
     void checkForUpdatesDefaultsOn()
     {

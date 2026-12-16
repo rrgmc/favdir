@@ -15,6 +15,8 @@ tool you need with one click or one key. It runs on Windows and macOS.
   `{name:url}` by URL-encoded versions of them. Actions come from a
   shared library, either on all folders or added to chosen ones, or belong to a single
   folder.
+- Each folder can show an **icon**, such as a project's logo: pick an image file, or let favdir
+  find the likely ones in the folder. Folders without one show a plain box.
 - Closing the window keeps favdir in the system tray (the menu bar on macOS, where it also
   leaves the Dock until the window shows again). A **global hotkey** shows or hides it from
   any application.
@@ -152,6 +154,24 @@ a Microsoft Store app on Windows 10.
 The templates above cover terminals and most applications. On Windows, `code` is a `.cmd`
 script, so it needs **Shell**. On macOS, apps started from the Dock do not see your shell's
 `PATH`, so `open -a` is more reliable than `code`.
+
+## Icons
+
+Press F2 on a folder to set its icon:
+
+- **Choose…** picks any image file, in or outside the folder.
+- **Find in folder…** lists the images in the folder that look like its icon, likeliest first:
+  files named like `icon`, `logo` or `favicon`, files in folders named that way (such as
+  `assets/icons/`), and files named after the folder. It looks a few levels deep and skips
+  hidden, build and dependency folders such as `node_modules`.
+- **Remove** goes back to the placeholder box.
+
+favdir reads PNG, ICO, JPEG, GIF and BMP files; from an `.ico` with several sizes it takes the one
+that fits best. An icon inside the folder is saved relative to it, so it follows the folder when
+you change its path.
+
+Folders without an icon show a box a shade off the row background. Settings > **Icon
+placeholder** gives it another colour, and **Use automatic** brings the shade back.
 
 ## Data
 
