@@ -4,6 +4,7 @@
 #include "ui/ActionTableEditor.h"
 #include "ui/FolderDialog.h"
 #include "ui/MainWindow.h"
+#include "ui/MissingIconsDialog.h"
 #include "ui/PriorityBoard.h"
 #include "ui/SectionView.h"
 
@@ -12,6 +13,7 @@
 #include <QDragEnterEvent>
 #include <QFile>
 #include <QImage>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
@@ -24,6 +26,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QTreeWidget>
 
 namespace {
 QStringList names(const QList<Folder> &folders)
@@ -158,6 +161,102 @@ private slots:
         QVERIFY(!dialog.folder().placeholderColor.isValid());
         dialog.setPlaceholderColor(QColor(Qt::red));
         QCOMPARE(dialog.folder().placeholderColor, QColor(Qt::red));
+    }
+
+    // Tools > Find missing icons suggests an icon for each folder without one, all checked; an
+    // unchecked one is left without.
+    void findMissingIconsSetsCheckedOnes()
+    {
+        QImage image(32, 32, QImage::Format_ARGB32);
+        image.fill(Qt::darkCyan);
+        for (const QString name : {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")})
+            QVERIFY(image.save(m_store->folder(m_ids.value(name))->path + QStringLiteral("/icon.png")));
+        // c already has an icon, so it is not offered; d has no image.
+        Folder c = *m_store->folder(m_ids.value(QStringLiteral("c")));
+        c.icon = QStringLiteral("icon.png");
+        m_store->updateFolder(c);
+
+        QAction *find = nullptr;
+        for (QAction *a : m_window->findChildren<QAction *>())
+            if (a->text() == QStringLiteral("Find &missing icons…"))
+                find = a;
+        QVERIFY(find);
+
+        // Read and answered once it is open; checks run after it closes, so a failure cannot
+        // leave it waiting.
+        QStringList offered;
+        QHash<QString, QString> suggested;
+        bool allChecked = true;
+        QString note;
+        QTimer poll;
+        poll.setInterval(10);
+        connect(&poll, &QTimer::timeout, this, [&] {
+            auto *dialog = qobject_cast<MissingIconsDialog *>(QApplication::activeModalWidget());
+            if (!dialog)
+                return;
+            poll.stop();
+            QTreeWidget *list = dialog->list();
+            for (int i = 0; i < list->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *item = list->topLevelItem(i);
+                offered.append(item->text(0));
+                suggested.insert(item->text(0), QDir::fromNativeSeparators(item->text(1)));
+                allChecked = allChecked && item->checkState(0) == Qt::Checked;
+                if (item->text(0) == QStringLiteral("b"))
+                    item->setCheckState(0, Qt::Unchecked);
+            }
+            for (QLabel *label : dialog->findChildren<QLabel *>())
+                note += label->text();
+            dialog->accept();
+        });
+        poll.start();
+        find->trigger();
+
+        QCOMPARE(offered, (QStringList{QStringLiteral("a"), QStringLiteral("b")}));
+        QVERIFY(allChecked);
+        QCOMPARE(suggested.value(QStringLiteral("b")), QStringLiteral("icon.png"));
+        QVERIFY2(note.contains(QStringLiteral("One other folder")), qPrintable(note));
+        QCOMPARE(m_store->folder(m_ids.value(QStringLiteral("a")))->icon,
+                 suggested.value(QStringLiteral("a")));
+        QVERIFY(m_store->folder(m_ids.value(QStringLiteral("b")))->icon.isEmpty());
+        QVERIFY(m_store->folder(m_ids.value(QStringLiteral("d")))->icon.isEmpty());
+    }
+
+    // Choose another opens the picker on the folder's candidates; the pick replaces the
+    // suggestion and checks the folder again.
+    void missingIconsChooseAnother()
+    {
+        const Folder folder = *m_store->folder(m_ids.value(QStringLiteral("a")));
+        const QString first = folder.path + QStringLiteral("/icon.png");
+        const QString second = folder.path + QStringLiteral("/logo.png");
+        MissingIconsDialog dialog({{folder.id, folder.name, folder.path, {first, second}}}, 0,
+                                  m_window.get());
+        QTreeWidgetItem *item = dialog.list()->topLevelItem(0);
+        QVERIFY(item);
+        item->setCheckState(0, Qt::Unchecked);
+        QVERIFY(dialog.chosen().isEmpty());
+
+        QPushButton *other = nullptr;
+        for (QPushButton *b : dialog.findChildren<QPushButton *>())
+            if (b->text() == QStringLiteral("&Choose another…"))
+                other = b;
+        QVERIFY(other);
+        int listed = -1;
+        int startRow = -1;
+        QTimer::singleShot(0, [&] {
+            QWidget *modal = QApplication::activeModalWidget();
+            auto *list = modal ? modal->findChild<QListWidget *>() : nullptr;
+            if (!list)
+                return;
+            listed = list->count();
+            startRow = list->currentRow();
+            list->setCurrentRow(1);
+            qobject_cast<QDialog *>(modal)->accept();
+        });
+        other->click();
+        QCOMPARE(listed, 2);
+        QCOMPARE(startRow, 0);
+        QCOMPARE(dialog.chosen(), (QList<std::pair<QUuid, QString>>{{folder.id, second}}));
+        QCOMPARE(item->text(1), QStringLiteral("logo.png"));
     }
 
     void cleanup()

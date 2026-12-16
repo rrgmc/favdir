@@ -43,7 +43,9 @@ actions on them. `README.md` describes the features and the build for users.
   platform).
 - `src/ui`: widgets. `MainWindow` holds two `PriorityBoard`s (Active, Inactive), each with three
   `SectionView`s painted by `FolderDelegate`, which draws each folder's icon or placeholder box
-  through `FolderIcon` (image loading and cache, shared with the dialogs). `UpdateNotifier`
+  through `FolderIcon` (image loading and cache, shared with the dialogs). `IconPickerDialog`
+  lists `IconFinder`'s candidates for one folder; `FolderDialog` and `MissingIconsDialog` (Tools >
+  Find missing icons, every folder without an icon at once) both open it. `UpdateNotifier`
   runs the update check (created in `main.cpp`, so the GUI tests never touch the network).
 - The update check comes from personal-ai-shared's `shared::update_check` (`FetchContent` at a
   tag in `CMakeLists.txt`; configure needs network once). It reads the `update.json` that

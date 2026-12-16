@@ -167,6 +167,11 @@ Press F2 on a folder to set its icon:
   dependency folders such as `node_modules`.
 - **Remove** goes back to the placeholder box.
 
+**Tools > Find missing icons…** does the same search for every folder that has no icon and lists
+the likeliest image for each, all checked. Uncheck the ones you do not want, or select a folder
+and press **Choose another…** (or double-click it) to pick one of the other images found there;
+**Set icons** applies the checked ones.
+
 favdir reads SVG, PNG, ICO, ICNS, WebP, JPEG, GIF and BMP files; from an `.ico` or `.icns` with
 several sizes it takes the one that fits best. It also draws Android's XML icons: vector
 drawables, and adaptive icons, shown with rounded corners as a launcher shows them. An icon inside the folder is saved relative to it, so it follows the folder when
