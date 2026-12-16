@@ -46,9 +46,9 @@ bool hasWindowsTerminal()
 QString defaultHotkey()
 {
 #if defined(Q_OS_MACOS)
-    // Qt's Meta is the Control key on macOS: Control+Option+F. macOS 15 refuses hotkeys that
-    // use only Option and Shift, and Command+Option+Space is taken by Finder search.
-    return QStringLiteral("Meta+Alt+F");
+    // Qt's Meta is the Control key on macOS: Control+Shift+F, the same keys as elsewhere.
+    // macOS 15 refuses hotkeys that use only Option and Shift.
+    return QStringLiteral("Meta+Shift+F");
 #else
     return QStringLiteral("Ctrl+Shift+F");
 #endif
