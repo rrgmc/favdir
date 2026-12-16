@@ -1,5 +1,8 @@
 #include "FolderIcon.h"
 
+#include "model/AndroidIcon.h"
+#include "model/IconFinder.h"
+
 #include <QDateTime>
 #include <QFileInfo>
 #include <QImageReader>
@@ -14,19 +17,20 @@
 namespace {
 constexpr qreal BoxRadius = 4;
 
-// Reads the image, picking from a multi-size file (.ico, .icns) the smallest one that is at
-// least `target` pixels, or else the largest.
+// Reads the image (or draws an Android XML icon), picking from a multi-size file (.ico, .icns)
+// the smallest one that is at least `target` pixels, or else the largest.
 QImage readImage(const QString &path, int target)
 {
+    if (path.endsWith(QLatin1String(".xml"), Qt::CaseInsensitive))
+        return AndroidIcon::render(path, target);
     QImageReader reader(path);
     reader.setAutoTransform(true);
     if (reader.imageCount() > 1) {
+        const QList<QSize> sizes = IconFinder::imageSizes(path);
         int best = -1;
         int bestSide = 0;
-        for (int i = 0; i < reader.imageCount(); ++i) {
-            if (!reader.jumpToImage(i))
-                break;
-            const QSize s = reader.size();
+        for (int i = 0; i < sizes.size(); ++i) {
+            const QSize s = sizes.at(i);
             const int side = std::min(s.width(), s.height());
             const bool better = best < 0 || (bestSide < target ? side > bestSide
                                                                : side >= target && side < bestSide);

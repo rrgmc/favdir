@@ -162,12 +162,14 @@ Press F2 on a folder to set its icon:
 - **Choose…** picks any image file, in or outside the folder.
 - **Find in folder…** lists the images in the folder that look like its icon, likeliest first:
   files named like `icon`, `logo` or `favicon`, files in folders named that way (such as
-  `assets/icons/`), and files named after the folder. It looks a few levels deep and skips
-  hidden, build and dependency folders such as `node_modules`.
+  `assets/icons/`), files named after the folder, and an Android app's launcher icon
+  (`ic_launcher` in `res/mipmap-*`). It looks a few levels deep and skips hidden, build and
+  dependency folders such as `node_modules`.
 - **Remove** goes back to the placeholder box.
 
 favdir reads SVG, PNG, ICO, ICNS, WebP, JPEG, GIF and BMP files; from an `.ico` or `.icns` with
-several sizes it takes the one that fits best. An icon inside the folder is saved relative to it, so it follows the folder when
+several sizes it takes the one that fits best. It also draws Android's XML icons: vector
+drawables, and adaptive icons, shown with rounded corners as a launcher shows them. An icon inside the folder is saved relative to it, so it follows the folder when
 you change its path.
 
 Folders without an icon show a box a shade off the row background. **Placeholder colour**, below
