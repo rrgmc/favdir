@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.13.1] - 2026-12-16
+
+### Added
+
+- **Find in folder…** finds an Android app's launcher icon (`ic_launcher` in `res/mipmap-*`), and
+  favdir draws Android's XML icons: vector drawables, and adaptive icons with rounded corners.
+
+### Changed
+
+- The placeholder box colour is now set per folder, under the icon in the folder dialog (F2),
+  instead of once for all folders in Settings. A colour chosen in Settings carries over to every
+  folder that has none of its own.
+
+### Fixed
+
+- An `.icns` icon showed blurred on Windows: favdir drew its smallest image scaled up. It also
+  ranked above the project's `.ico` in **Find in folder…**; now each system's own format comes
+  first (`.ico` on Windows, `.icns` on macOS).
+
 ## [1.13.0] - 2026-12-16
 
 ### Added
