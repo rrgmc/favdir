@@ -1,5 +1,6 @@
 #include "FolderDelegate.h"
 
+#include "FolderIcon.h"
 #include "model/SectionModel.h"
 
 #include <QAbstractItemView>
@@ -118,14 +119,24 @@ void FolderDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
 
-    // Name and path.
-    const int textRight = chips.isEmpty() ? opt.rect.right() - Margin : chips.first().left() - Margin;
-    const int textLeft = opt.rect.left() + Margin;
-    const int textWidth = qMax(0, textRight - textLeft);
     QFont nameFont = opt.font;
     nameFont.setBold(true);
     const QFontMetrics nameFm(nameFont);
     const int nameTop = opt.rect.top() + VPadding;
+
+    // Icon, as tall as the two lines of text.
+    const int iconSide = nameFm.height() + LineGap + fm.height();
+    const QRect iconRect(opt.rect.left() + Margin, nameTop, iconSide, iconSide);
+    QColor placeholder = index.data(SectionModel::PlaceholderColorRole).value<QColor>();
+    if (!placeholder.isValid())
+        placeholder = FolderIcon::defaultPlaceholderColor(opt.palette);
+    FolderIcon::paint(painter, iconRect, index.data(SectionModel::IconPathRole).toString(),
+                      placeholder, painter->device()->devicePixelRatioF());
+
+    // Name and path.
+    const int textRight = chips.isEmpty() ? opt.rect.right() - Margin : chips.first().left() - Margin;
+    const int textLeft = iconRect.right() + 1 + Margin;
+    const int textWidth = qMax(0, textRight - textLeft);
 
     painter->setFont(nameFont);
     painter->setPen(textColor);

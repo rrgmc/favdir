@@ -3,6 +3,7 @@
 #include "Action.h"
 #include "Folder.h"
 
+#include <QColor>
 #include <QObject>
 #include <QString>
 #include <QTimer>
@@ -12,6 +13,8 @@ struct Settings
     QString hotkey;           // QKeySequence portable text; empty disables the global hotkey
     bool closeToTray = true;  // closing the window hides it instead of quitting
     bool checkForUpdates = true;  // look for a newer release once a day
+    // Fill of the box shown for a folder without an icon; invalid follows the row background.
+    QColor iconPlaceholderColor;
 
     friend bool operator==(const Settings &, const Settings &) = default;
 };

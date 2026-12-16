@@ -4,7 +4,8 @@
 #include <QRect>
 #include <QStyledItemDelegate>
 
-// Paints a folder row: name and path on the left, one numbered chip per action on the right.
+// Paints a folder row: the folder's icon (or a placeholder box), name and path on the left, one
+// numbered chip per action on the right.
 class FolderDelegate : public QStyledItemDelegate
 {
     Q_OBJECT

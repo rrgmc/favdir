@@ -21,6 +21,9 @@ struct Folder
     QUuid id;
     QString name;
     QString path;
+    // Image shown at the start of the row; empty shows the placeholder box. A file inside the
+    // folder is stored relative to it, so the icon follows the folder when its path changes.
+    QString icon;
     bool active = true;
     Priority priority = Priority::High;
     // Library actions marked "all folders" that this folder hides. An exclusion list, so that
@@ -29,6 +32,9 @@ struct Folder
     // Optional library actions (not "all folders") that this folder shows.
     QList<QUuid> addedActions;
     QList<Action> customActions;
+
+    // The icon's absolute path, or an empty string when there is none.
+    QString iconFilePath() const;
 
     bool inSection(bool isActive, Priority p) const { return active == isActive && priority == p; }
 

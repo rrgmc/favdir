@@ -1,6 +1,7 @@
 #include "Folder.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QJsonArray>
 
 QString priorityKey(Priority p)
@@ -53,9 +54,17 @@ QList<QUuid> idsFromJson(const QJsonValue &value)
 }
 } // namespace
 
+QString Folder::iconFilePath() const
+{
+    if (icon.isEmpty())
+        return {};
+    if (QDir::isAbsolutePath(icon))
+        return QDir::cleanPath(icon);
+    return QDir::cleanPath(QDir(path).absoluteFilePath(icon));
+}
+
 QJsonObject Folder::toJson() const
 {
-
     QJsonObject obj{
         {QStringLiteral("id"), id.toString(QUuid::WithoutBraces)},
         {QStringLiteral("name"), name},
@@ -63,6 +72,8 @@ QJsonObject Folder::toJson() const
         {QStringLiteral("active"), active},
         {QStringLiteral("priority"), priorityKey(priority)},
     };
+    if (!icon.isEmpty())
+        obj.insert(QStringLiteral("icon"), icon);
     if (!disabledActions.isEmpty())
         obj.insert(QStringLiteral("disabledActions"), idsToJson(disabledActions));
     if (!addedActions.isEmpty())
@@ -80,6 +91,7 @@ Folder Folder::fromJson(const QJsonObject &obj)
         f.id = QUuid::createUuid();
     f.name = obj.value(QStringLiteral("name")).toString();
     f.path = obj.value(QStringLiteral("path")).toString();
+    f.icon = obj.value(QStringLiteral("icon")).toString();
     f.active = obj.value(QStringLiteral("active")).toBool(true);
     f.priority = priorityFromKey(obj.value(QStringLiteral("priority")).toString());
     f.disabledActions = idsFromJson(obj.value(QStringLiteral("disabledActions")));

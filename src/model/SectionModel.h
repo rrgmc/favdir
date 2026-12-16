@@ -20,6 +20,8 @@ public:
         IdRole = Qt::UserRole + 1,
         PathRole,
         ActionNamesRole,  // QStringList, in the order the actions are numbered
+        IconPathRole,     // absolute path of the folder's icon, or empty
+        PlaceholderColorRole,  // QColor for the box of a folder without icon; invalid: automatic
     };
 
     static constexpr auto FolderMimeType = "application/x-favdir-folder-ids";
