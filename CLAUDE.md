@@ -56,7 +56,7 @@ actions on them. `README.md` describes the features and the build for users.
 - Libraries: `favdir_core` (model and actions) and `favdir_ui` (widgets), so tests can link them.
   `main.cpp` and `src/platform` belong only to the `favdir` executable.
 - `tests`: `tst_folderstore`, `tst_actionrunner`, `tst_androidicon`, `tst_dialogscreens`,
-  `tst_iconfinder`, `tst_mainwindow`, which drives the window with key presses on the offscreen
+  `tst_iconfinder`, `tst_windowplacement`, `tst_mainwindow`, which drives the window with key presses on the offscreen
   platform, and `tst_updatenotifier`, which runs the update
   check against a manifest file with QSettings in a temporary INI file.
 
@@ -119,6 +119,11 @@ actions on them. `README.md` describes the features and the build for users.
   such a dialog on the screen that holds the window, centred on it. The main window restores its
   saved geometry on its first show, not when it is created hidden at sign-in, so it lands on the
   monitors present then.
+- The main window saves its geometry per monitor setup (`WindowPlacement`, settings
+  `window/placements/<setup>`), not with `saveGeometry()`: a KVM or HDMI switcher unplugs a monitor
+  for Windows, and `saveGeometry()` records the screen Qt has on record, which goes stale. It
+  restores again when shown from hidden on another setup, and keeps a saved place on the screens
+  there are.
 - Qt's macOS style (6.8 to 6.10) draws no usable check boxes in item views on macOS 27, at most
   a misplaced one on the first row. `ItemCheckStyle::apply` gives a view a style that paints them
   in code instead; use it on every view with checkable items.

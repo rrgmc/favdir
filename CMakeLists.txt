@@ -76,6 +76,7 @@ qt_add_library(favdir_ui STATIC
     src/ui/SettingsDialog.h src/ui/SettingsDialog.cpp
     src/ui/TrayIcon.h
     src/ui/UpdateNotifier.h src/ui/UpdateNotifier.cpp
+    src/ui/WindowPlacement.h src/ui/WindowPlacement.cpp
 )
 target_link_libraries(favdir_ui PUBLIC favdir_core Qt6::Widgets shared::update_check)
 if(APPLE)
@@ -145,7 +146,8 @@ endif()
 enable_testing()
 
 foreach(test_name tst_folderstore tst_actionrunner tst_androidicon tst_dialogscreens
-        tst_gitremote tst_iconfinder tst_mainwindow tst_testmode tst_updatenotifier)
+        tst_gitremote tst_iconfinder tst_mainwindow tst_testmode tst_updatenotifier
+        tst_windowplacement)
     qt_add_executable(${test_name} tests/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE favdir_ui Qt6::Test)
     # TAP: the plain-text logger prints nothing when stdout is a pipe on Windows.
