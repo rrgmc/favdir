@@ -3,6 +3,9 @@
 
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMimeData>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -107,10 +110,9 @@ private slots:
             QVERIFY(store.load());
             store.addFolder(relative);
             store.addFolder(absolute);
-            store.addFolder(makeFolder(QStringLiteral("none")));
-            Settings settings = store.settings();
-            settings.iconPlaceholderColor = QColor(0x12, 0x34, 0x56);
-            store.setSettings(settings);
+            Folder none = makeFolder(QStringLiteral("none"));
+            none.placeholderColor = QColor(0x12, 0x34, 0x56);
+            store.addFolder(none);
             QVERIFY(store.save());
         }
         FolderStore loaded(m_path);
@@ -121,12 +123,14 @@ private slots:
         QCOMPARE(loaded.folders().at(1).iconFilePath(), elsewhere);
         QVERIFY(loaded.folders().at(2).icon.isEmpty());
         QVERIFY(loaded.folders().at(2).iconFilePath().isEmpty());
-        QCOMPARE(loaded.settings().iconPlaceholderColor, QColor(0x12, 0x34, 0x56));
+        QCOMPARE(loaded.folders().at(2).placeholderColor, QColor(0x12, 0x34, 0x56));
+        QVERIFY(!loaded.folders().at(0).placeholderColor.isValid());
 
         SectionModel model(&loaded, true, Priority::High);
         QCOMPARE(model.index(0).data(SectionModel::IconPathRole).toString(),
                  QStringLiteral("/tmp/rel/assets/icon.png"));
-        QCOMPARE(model.index(0).data(SectionModel::PlaceholderColorRole).value<QColor>(),
+        QVERIFY(!model.index(0).data(SectionModel::PlaceholderColorRole).value<QColor>().isValid());
+        QCOMPARE(model.index(2).data(SectionModel::PlaceholderColorRole).value<QColor>(),
                  QColor(0x12, 0x34, 0x56));
     }
 
@@ -142,28 +146,46 @@ private slots:
         loaded.setAutoSave(false);
         QVERIFY(loaded.load());
         QVERIFY(loaded.folders().first().icon.isEmpty());
-        QVERIFY(!loaded.settings().iconPlaceholderColor.isValid());
+        QVERIFY(!loaded.folders().first().placeholderColor.isValid());
         QVERIFY(loaded.save());
         QFile saved(m_path);
         QVERIFY(saved.open(QIODevice::ReadOnly));
         const QByteArray json = saved.readAll();
         QVERIFY(!json.contains("icon"));
-        QVERIFY(!json.contains("iconPlaceholderColor"));
+        QVERIFY(!json.contains("laceholderColor"));
     }
 
-    // Changing the placeholder colour repaints the rows.
-    void placeholderColourChangeNotifiesRows()
+    // favdir 1.13.0 kept one placeholder colour in the settings: each folder without a colour of
+    // its own takes it, and the next save drops the setting.
+    void globalPlaceholderColourMovesToFolders()
     {
-        FolderStore store(m_path);
-        store.setAutoSave(false);
-        QVERIFY(store.load());
-        store.addFolder(makeFolder(QStringLiteral("a")));
-        SectionModel model(&store, true, Priority::High);
-        QSignalSpy spy(&model, &SectionModel::dataChanged);
-        Settings settings = store.settings();
-        settings.iconPlaceholderColor = QColor(Qt::red);
-        store.setSettings(settings);
-        QCOMPARE(spy.count(), 1);
+        QFile file(m_path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        // Built from JSON objects: moc stops reading a file at a '#' inside a raw string.
+        const QJsonObject root{
+            {QStringLiteral("version"), 1},
+            {QStringLiteral("settings"),
+             QJsonObject{{QStringLiteral("hotkey"), QString()},
+                         {QStringLiteral("iconPlaceholderColor"), QStringLiteral("#123456")}}},
+            {QStringLiteral("folders"),
+             QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("a")},
+                                    {QStringLiteral("path"), QStringLiteral("/tmp/a")}},
+                        QJsonObject{{QStringLiteral("name"), QStringLiteral("b")},
+                                    {QStringLiteral("path"), QStringLiteral("/tmp/b")},
+                                    {QStringLiteral("placeholderColor"),
+                                     QStringLiteral("#ff0000")}}}},
+        };
+        file.write(QJsonDocument(root).toJson());
+        file.close();
+        FolderStore loaded(m_path);
+        loaded.setAutoSave(false);
+        QVERIFY(loaded.load());
+        QCOMPARE(loaded.folders().at(0).placeholderColor, QColor(0x12, 0x34, 0x56));
+        QCOMPARE(loaded.folders().at(1).placeholderColor, QColor(Qt::red));
+        QVERIFY(loaded.save());
+        QFile saved(m_path);
+        QVERIFY(saved.open(QIODevice::ReadOnly));
+        QVERIFY(!saved.readAll().contains("iconPlaceholderColor"));
     }
 
     // Files written before the update check existed turn it on.

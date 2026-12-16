@@ -78,13 +78,19 @@ bool FolderStore::load(QString *error)
         m_settings.hotkey = settings.value(QStringLiteral("hotkey")).toString();
     m_settings.closeToTray = settings.value(QStringLiteral("closeToTray")).toBool(true);
     m_settings.checkForUpdates = settings.value(QStringLiteral("checkForUpdates")).toBool(true);
-    m_settings.iconPlaceholderColor =
-        QColor::fromString(settings.value(QStringLiteral("iconPlaceholderColor")).toString());
 
     m_actions = actionsFromJson(root.value(QStringLiteral("actions")).toArray());
+    // favdir 1.13.0 kept one placeholder colour for every folder in the settings; it becomes
+    // the colour of each folder that has none, and the next save drops it.
+    const QColor oldPlaceholder =
+        QColor::fromString(settings.value(QStringLiteral("iconPlaceholderColor")).toString());
     for (const QJsonValue &v : root.value(QStringLiteral("folders")).toArray()) {
-        if (v.isObject())
-            m_folders.append(Folder::fromJson(v.toObject()));
+        if (!v.isObject())
+            continue;
+        Folder f = Folder::fromJson(v.toObject());
+        if (!f.placeholderColor.isValid())
+            f.placeholderColor = oldPlaceholder;
+        m_folders.append(f);
     }
     return true;
 }
@@ -102,10 +108,6 @@ bool FolderStore::save(QString *error)
         {QStringLiteral("closeToTray"), m_settings.closeToTray},
         {QStringLiteral("checkForUpdates"), m_settings.checkForUpdates},
     };
-    if (m_settings.iconPlaceholderColor.isValid()) {
-        settings.insert(QStringLiteral("iconPlaceholderColor"),
-                        m_settings.iconPlaceholderColor.name(QColor::HexRgb));
-    }
 
     const QJsonObject root{
         {QStringLiteral("version"), FileVersion},

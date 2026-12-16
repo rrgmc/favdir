@@ -7,6 +7,7 @@
 #include "model/IconFinder.h"
 
 #include <QApplication>
+#include <QColorDialog>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
@@ -85,6 +86,8 @@ FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidg
     , m_iconPreview(new QLabel(this))
     , m_iconName(new QLabel(this))
     , m_removeIcon(new QPushButton(tr("Re&move"), this))
+    , m_placeholderButton(new QPushButton(this))
+    , m_placeholderReset(new QPushButton(tr("Use au&tomatic"), this))
     , m_globalActions(new QListWidget(this))
     , m_customActions(new ActionTableEditor(ActionTableEditor::Mode::Folder, this))
 {
@@ -119,7 +122,25 @@ FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidg
     iconRow->addWidget(chooseIcon);
     iconRow->addWidget(findIcon);
     iconRow->addWidget(m_removeIcon);
+    m_placeholderColor = folder.placeholderColor.isValid() ? folder.placeholderColor.toRgb()
+                                                           : QColor();
     setIconPath(folder.iconFilePath());
+
+    connect(m_placeholderButton, &QPushButton::clicked, this, [this] {
+        const QColor initial = m_placeholderColor.isValid()
+                                   ? m_placeholderColor
+                                   : FolderIcon::defaultPlaceholderColor(palette());
+        const QColor color = QColorDialog::getColor(initial, this, tr("Placeholder colour"));
+        if (color.isValid())
+            setPlaceholderColor(color);
+    });
+    m_placeholderButton->setToolTip(tr("Choose the colour"));
+    m_placeholderReset->setToolTip(tr("A shade of the row background"));
+    connect(m_placeholderReset, &QPushButton::clicked, this, [this] { setPlaceholderColor({}); });
+    auto *placeholderRow = new QHBoxLayout;
+    placeholderRow->addWidget(m_placeholderButton);
+    placeholderRow->addWidget(m_placeholderReset);
+    placeholderRow->addStretch(1);
 
     auto *form = new QFormLayout;
     // macOS keeps fields at their size hint by default, which leaves the text fields narrow.
@@ -132,6 +153,10 @@ FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidg
     auto *iconLabel = new QLabel(tr("&Icon:"), this);
     iconLabel->setBuddy(chooseIcon);
     form->addRow(iconLabel, iconRow);
+    auto *placeholderLabel = new QLabel(tr("Placeholder &colour:"), this);
+    placeholderLabel->setBuddy(m_placeholderButton);
+    placeholderLabel->setToolTip(tr("The box shown when the folder has no icon"));
+    form->addRow(placeholderLabel, placeholderRow);
 
     for (const Action &a : store->actions()) {
         const QString label = a.allFolders ? a.name : tr("%1 (optional)").arg(a.name);
@@ -179,9 +204,23 @@ QString FolderDialog::folderPath() const
 void FolderDialog::setIconPath(const QString &path)
 {
     m_iconPath = path.isEmpty() ? QString() : QDir::cleanPath(QDir::fromNativeSeparators(path));
-    QColor placeholder = m_store->settings().iconPlaceholderColor;
-    if (!placeholder.isValid())
-        placeholder = FolderIcon::defaultPlaceholderColor(palette());
+    m_iconName->setText(m_iconPath.isEmpty() ? tr("No icon") : QFileInfo(m_iconPath).fileName());
+    m_iconName->setToolTip(QDir::toNativeSeparators(m_iconPath));
+    m_removeIcon->setEnabled(!m_iconPath.isEmpty());
+    updatePreview();
+}
+
+void FolderDialog::setPlaceholderColor(const QColor &color)
+{
+    m_placeholderColor = color.isValid() ? color.toRgb() : QColor();
+    updatePreview();
+}
+
+void FolderDialog::updatePreview()
+{
+    const QColor placeholder = m_placeholderColor.isValid()
+                                   ? m_placeholderColor
+                                   : FolderIcon::defaultPlaceholderColor(palette());
     const qreal dpr = devicePixelRatioF();
     QPixmap preview(QSize(PreviewSize, PreviewSize) * dpr);
     preview.setDevicePixelRatio(dpr);
@@ -192,9 +231,20 @@ void FolderDialog::setIconPath(const QString &path)
                           dpr);
     }
     m_iconPreview->setPixmap(preview);
-    m_iconName->setText(m_iconPath.isEmpty() ? tr("No icon") : QFileInfo(m_iconPath).fileName());
-    m_iconName->setToolTip(QDir::toNativeSeparators(m_iconPath));
-    m_removeIcon->setEnabled(!m_iconPath.isEmpty());
+
+    const int side = fontMetrics().height();
+    QPixmap swatch(QSize(side, side) * dpr);
+    swatch.setDevicePixelRatio(dpr);
+    swatch.fill(Qt::transparent);
+    {
+        QPainter painter(&swatch);
+        FolderIcon::paint(&painter, QRect(0, 0, side, side), QString(), placeholder, dpr);
+    }
+    m_placeholderButton->setIcon(QIcon(swatch));
+    m_placeholderButton->setIconSize(QSize(side, side));
+    m_placeholderButton->setText(m_placeholderColor.isValid() ? m_placeholderColor.name()
+                                                              : tr("Automatic"));
+    m_placeholderReset->setEnabled(m_placeholderColor.isValid());
 }
 
 void FolderDialog::chooseIcon()
@@ -254,6 +304,7 @@ Folder FolderDialog::folder() const
                             && relative != QLatin1String("..");
         f.icon = inside ? relative : m_iconPath;
     }
+    f.placeholderColor = m_placeholderColor;
     f.disabledActions.clear();
     f.addedActions.clear();
     for (int i = 0; i < m_globalActions->count(); ++i) {
