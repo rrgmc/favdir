@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.13.2] - 2026-12-16
+
+### Added
+
+- Test mode: `favdir --data <folder>` runs a copy beside the installed favdir, with its own
+  data and settings in that folder, "test" and the folder in its title and tray, and no change
+  to starting at sign-in.
+
+### Changed
+
+- The default global hotkey is now Ctrl+Shift+F on Windows (was Alt+Shift+F) and Control+Shift+F
+  on macOS (was Control+Option+F). It applies to new installations; a hotkey already saved in
+  Settings is kept.
+
 ## [1.13.1] - 2026-12-16
 
 ### Added
