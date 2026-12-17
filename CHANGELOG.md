@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.15.1] - 2026-12-17
+
+### Added
+
+- Select several folders with Ctrl+click (⌘-click on macOS), Shift+click, Shift+arrows or Ctrl+A,
+  and run an action, move, make inactive, copy the paths of or remove all of them at once. The
+  right-click menu lists the actions they all share.
+
 ## [1.15.0] - 2026-12-17
 
 ### Added
