@@ -38,8 +38,8 @@ jobs:
     uses: RangelReale/personal-ai-rules/.github/workflows/changes.yml@v0.12.0
     with:
       # make_icons and make_screenshot are EXCLUDE_FROM_ALL; release-macos.sh runs only in the
-      # release; CI does not use the Taskfile.
-      ignore: tools/ scripts/release-macos.sh Taskfile.yml
+      # release; CI does not use the Taskfile; site/ is the web page, which pages.yml publishes.
+      ignore: tools/ scripts/release-macos.sh Taskfile.yml site/
       # The setup scripts pin the Qt version: a change there builds every platform.
       full-paths: scripts/setup.ps1 scripts/setup.sh
       # Code only one platform compiles: changing it also runs that platform on a pull request.

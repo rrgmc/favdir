@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>favdir: your favourite folders, one key away</title>
+<meta name="description" content="favdir is a small desktop app for Windows and macOS that keeps the folders you use most and opens each one in the tool you need with one click or one key.">
+<meta property="og:title" content="favdir">
+<meta property="og:description" content="Your favourite folders, one key away. A small desktop app for Windows and macOS.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rrgmc.github.io/favdir/">
+<meta property="og:image" content="https://rrgmc.github.io/favdir/screenshot.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #fbf8f2;
+    --bg-alt: #f3eee4;
+    --card: #ffffff;
+    --text: #22201c;
+    --muted: #6b655b;
+    --line: #e4ddcf;
+    --accent: #e8a33d;
+    --accent-strong: #b9741a;
+    --accent-text: #2a1c05;
+    --code-bg: #f1ebdf;
+    --shadow: 0 1px 2px rgb(40 30 10 / 6%), 0 12px 32px rgb(40 30 10 / 10%);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17150f;
+      --bg-alt: #1f1c15;
+      --card: #25221a;
+      --text: #f1ece2;
+      --muted: #aaa293;
+      --line: #3a352a;
+      --accent: #f0b252;
+      --accent-strong: #f0b252;
+      --accent-text: #2a1c05;
+      --code-bg: #2e2a20;
+      --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 35%);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-strong); }
+  code, kbd {
+    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.88em;
+  }
+  code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+  kbd {
+    display: inline-block;
+    padding: 0.05em 0.45em;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--card);
+    white-space: nowrap;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* Header */
+  header.top { border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; }
+  .brand img { width: 28px; height: 28px; }
+  nav.links { margin-left: auto; display: flex; gap: 22px; }
+  nav.links a { color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+  nav.links a:hover { color: var(--text); }
+
+  /* Hero */
+  .hero { padding: 72px 0 56px; }
+  .hero .wrap { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; align-items: center; }
+  .hero h1 { font-size: clamp(2.2rem, 4.5vw, 3.3rem); line-height: 1.1; margin: 0 0 18px; letter-spacing: -0.02em; }
+  .hero h1 span { color: var(--accent-strong); }
+  .hero p.lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 30px; max-width: 34em; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 12px 20px; border-radius: 10px;
+    font-weight: 600; text-decoration: none;
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+  .btn small { display: block; font-weight: 400; font-size: 0.78rem; opacity: 0.75; line-height: 1.2; }
+  .btn .label { line-height: 1.25; }
+  .release-note { margin: 16px 0 0; font-size: 0.9rem; color: var(--muted); }
+
+  .shot { position: relative; }
+  .shot-tabs { display: flex; gap: 6px; margin-bottom: 10px; justify-content: flex-end; }
+  .shot-tabs button {
+    font: inherit; font-size: 0.85rem; cursor: pointer;
+    padding: 4px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: transparent; color: var(--muted);
+  }
+  .shot-tabs button[aria-selected="true"] { background: var(--card); color: var(--text); border-color: var(--accent); }
+  .shot img {
+    display: block; width: 100%; height: auto;
+    border-radius: 12px; border: 1px solid var(--line);
+    box-shadow: var(--shadow); background: #fff;
+  }
+  .shot img[hidden] { display: none; }
+
+  /* Sections */
+  section { padding: 64px 0; }
+  section.alt { background: var(--bg-alt); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  h2 { font-size: 1.8rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 36px; max-width: 44em; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 22px 22px 18px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+  .card h3 .ico {
+    width: 30px; height: 30px; border-radius: 8px; flex: none;
+    display: inline-grid; place-items: center;
+    background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-strong);
+  }
+  .card h3 .ico svg { width: 17px; height: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.93rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--bg-alt); }
+  td:first-child { white-space: nowrap; }
+  .note { color: var(--muted); font-size: 0.9rem; margin-top: 12px; }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; overflow-x: auto; margin: 12px 0 0; font-size: 0.9rem;
+  }
+  pre code { background: none; padding: 0; }
+  /* Grid items may shrink below their content, so long code lines scroll instead of widening the page. */
+  .hero .wrap > *, .two > *, .install > * { min-width: 0; }
+  ul.plain { padding-left: 1.2em; margin: 0; }
+  ul.plain li { margin-bottom: 8px; }
+
+  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .install h3 { margin-top: 0; }
+  .install ol { margin: 0; padding-left: 1.2em; color: var(--muted); }
+  .install ol li { margin-bottom: 6px; }
+
+  footer { padding: 36px 0 48px; color: var(--muted); font-size: 0.9rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
+  footer .spacer { flex: 1; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 860px) {
+    .hero { padding: 44px 0 32px; }
+    .hero .wrap, .two, .install { grid-template-columns: 1fr; gap: 32px; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    nav.links a:not(.gh) { display: none; }
+  }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: 1fr; }
+    td:first-child { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="favicon.svg" alt="">favdir</a>
+    <nav class="links">
+      <a href="#features">Features</a>
+      <a href="#keyboard">Keyboard</a>
+      <a href="#actions">Actions</a>
+      <a href="#install">Install</a>
+      <a class="gh" href="https://github.com/rrgmc/favdir">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Your favourite folders, <span>one key away</span>.</h1>
+      <p class="lead">favdir keeps a list of the folders you use most and opens each one in the tool you
+        need, from Explorer or Finder to a terminal, VS Code or Claude Code, with one click or one key.
+        It lives in the tray and comes up with a global hotkey.</p>
+      <div class="downloads">
+        <a class="btn primary" id="dl-win" href="https://github.com/rrgmc/favdir/releases/latest">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3zm0 13.8 7.4 1.1v-7H3zM11.3 3.9 21 2.5v8.6h-9.7zm0 16.2 9.7 1.4v-8.6h-9.7z"/></svg>
+          <span class="label">Download for Windows<small>Windows 10 and 11, 64-bit</small></span>
+        </a>
+        <a class="btn" id="dl-mac" href="https://github.com/rrgmc/favdir/releases/latest">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.8-1-2.9-4.2zM13.9 5.3c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>
+          <span class="label">Download for macOS<small>Apple silicon and Intel</small></span>
+        </a>
+      </div>
+      <p class="release-note" id="release-note">Free and open source, under the MIT License.</p>
+    </div>
+    <div class="shot">
+      <div class="shot-tabs" role="tablist" aria-label="Screenshot">
+        <button role="tab" aria-selected="true" data-shot="shot-win">Windows</button>
+        <button role="tab" aria-selected="false" data-shot="shot-mac">macOS</button>
+      </div>
+      <img id="shot-win" src="screenshot.png" width="720" height="605"
+           alt="The favdir window on Windows, with folders in the High, Medium and Low sections, each with numbered action buttons">
+      <img id="shot-mac" src="screenshot-macos.png" width="720" height="637" hidden
+           alt="The favdir window on macOS">
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="features">
+  <div class="wrap">
+    <h2>What it does</h2>
+    <p class="sub">A small app that stays out of the way until you need a folder, and then gets you
+      there in the tool you wanted.</p>
+    <div class="grid">
+      <div class="card">
+        <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h11M4 18h6"/></svg></span>Priorities and tabs</h3>
+        <p>Folders sit in <b>High</b>, <b>Medium</b> and <b>Low</b> sections, on an <b>Active</b> and an
+          <b>Inactive</b> tab. Drag them around or move them with the keyboard.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 7 5 5-5 5M12 17h7"/></svg></span>Actions on every folder</h3>
+        <p>Each folder shows numbered buttons: Explorer or Finder, a terminal, and any command you
+          add, such as VS Code or Claude Code. Press <kbd>1</kbd> to <kbd>9</kbd> to run one.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></span>Type to filter</h3>
+        <p>Start typing to filter by name or path, then <kbd>Enter</kbd> runs the first action of
+          the first match.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg></span>Global hotkey and tray</h3>
+        <p>Closing the window keeps favdir in the tray or menu bar. <kbd>Ctrl+Shift+F</kbd>
+          (<kbd>⌃⇧F</kbd> on macOS) shows or hides it from any application.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9.5" cy="9.5" r="1.5"/><path d="m20 15-4-4-9 9"/></svg></span>Folder icons</h3>
+        <p>Show a project's logo next to its folder. favdir finds the likely images for you,
+          including SVG, ICO, ICNS and Android launcher icons.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>Starts with you, stays current</h3>
+        <p>Optionally starts hidden when you sign in, and tells you when a new version is out.
+          It never downloads or installs anything by itself.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="keyboard">
+  <div class="wrap two">
+    <div>
+      <h2>Made for the keyboard</h2>
+      <p class="sub">Everything has a key. Bring favdir up, type a few letters, press a number, and
+        it is gone again.</p>
+      <table>
+        <thead><tr><th>Key</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Show or hide favdir from anywhere</td></tr>
+          <tr><td>Type</td><td>Filter by name or path</td></tr>
+          <tr><td><kbd>Enter</kbd></td><td>Run the first action</td></tr>
+          <tr><td><kbd>1</kbd> to <kbd>9</kbd></td><td>Run that action</td></tr>
+          <tr><td><kbd>Ctrl+1</kbd> <kbd>Ctrl+2</kbd> <kbd>Ctrl+3</kbd></td><td>Move the folder to High, Medium or Low</td></tr>
+          <tr><td><kbd>Ctrl+I</kbd></td><td>Move the folder between Active and Inactive</td></tr>
+          <tr><td><kbd>Ctrl+Tab</kbd></td><td>Switch between Active and Inactive</td></tr>
+          <tr><td><kbd>Ctrl+N</kbd></td><td>Add a folder</td></tr>
+          <tr><td><kbd>Ctrl+C</kbd></td><td>Copy the folder's full path</td></tr>
+          <tr><td><kbd>F2</kbd></td><td>Edit the folder and its actions</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Clear the filter, or hide the window</td></tr>
+        </tbody>
+      </table>
+      <p class="note">On macOS, Ctrl means ⌘, except the hotkey (<kbd>⌃⇧F</kbd>) and
+        <kbd>⌃Tab</kbd>. The <a href="https://github.com/rrgmc/favdir#keyboard">full list</a> is in the README.</p>
+    </div>
+    <div id="actions">
+      <h2>Any command is an action</h2>
+      <p class="sub">An action is a command that starts in the folder. Placeholders fill in the
+        folder for you.</p>
+      <table>
+        <thead><tr><th>Placeholder</th><th>Replaced by</th></tr></thead>
+        <tbody>
+          <tr><td><code>{path}</code></td><td>The folder's path</td></tr>
+          <tr><td><code>{name}</code></td><td>The folder's name</td></tr>
+          <tr><td><code>{path:url}</code> <code>{name:url}</code></td><td>The same, URL-encoded, for links</td></tr>
+        </tbody>
+      </table>
+      <pre><code>code "{path}"
+wt -d "{path}" cmd /k claude
+open "claude://code/new?folder={path:url}"</code></pre>
+      <ul class="plain" style="margin-top:18px">
+        <li>A shared <b>action library</b> puts actions on every folder, or only on the folders you
+          add them to.</li>
+        <li>Templates write the command for you: open with an app, a terminal in the folder, a
+          terminal running a command, a link, or a background script.</li>
+        <li>In a git repository, the right-click menu also opens the repository on GitHub, GitLab,
+          Bitbucket or Azure DevOps.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="integrate">
+  <div class="wrap two">
+    <div>
+      <h2>Works with your other tools</h2>
+      <p class="sub" style="margin-bottom:0">Any program or script can bring favdir up with a folder
+        selected, and offer to add it when it is not in the list yet.</p>
+      <pre><code>favdir --select "&lt;folder&gt;"</code></pre>
+      <p class="note">On Windows, a shortcut in <code>shell:sendto</code> adds <b>Send to &gt; favdir</b>
+        to Explorer. You can also drag folders from Explorer or Finder onto a section.</p>
+    </div>
+    <div>
+      <h2>Your data stays yours</h2>
+      <p class="sub" style="margin-bottom:0">Folders, actions and settings are kept in one JSON file
+        on your computer. favdir talks to the network only for its daily update check, which you can
+        turn off.</p>
+      <pre><code>%APPDATA%\favdir\favdir\favdir.json
+~/Library/Application Support/favdir/favdir/favdir.json</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="sub">Download the latest version from the
+      <a href="https://github.com/rrgmc/favdir/releases/latest">releases page</a>.</p>
+    <div class="install">
+      <div class="card">
+        <h3>Windows</h3>
+        <ol>
+          <li>Run <code>favdir-&lt;version&gt;-win64.exe</code>.</li>
+          <li>On the last page, choose whether to start favdir now and when you sign in.</li>
+          <li>Installing a new version over an old one keeps your folders and settings.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>macOS</h3>
+        <ol>
+          <li>Open <code>favdir-&lt;version&gt;-macos.dmg</code>.</li>
+          <li>Drag <b>favdir</b> onto the Applications folder.</li>
+          <li>The app is signed and notarised by Apple, so it opens without a warning. macOS 13 or
+            later can start it when you sign in.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="note">To build from source, see <a href="https://github.com/rrgmc/favdir#building">Building</a>
+      in the README. favdir is written in C++ with Qt 6.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>favdir by Rangel Reale</span>
+    <span class="spacer"></span>
+    <a href="https://github.com/rrgmc/favdir">Source on GitHub</a>
+    <a href="https://github.com/rrgmc/favdir/blob/master/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/rrgmc/favdir/issues">Issues</a>
+    <a href="https://github.com/rrgmc/favdir/blob/master/LICENSE">MIT License</a>
+  </div>
+</footer>
+
+<script>
+  // Screenshot switcher.
+  const tabs = document.querySelectorAll('.shot-tabs button');
+  function showShot(id) {
+    tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.shot === id)));
+    document.querySelectorAll('.shot img').forEach(img => { img.hidden = img.id !== id; });
+  }
+  tabs.forEach(b => b.addEventListener('click', () => showShot(b.dataset.shot)));
+
+  // On a Mac, show the macOS screenshot and put its download first.
+  const isMac = /Mac/.test(navigator.platform || navigator.userAgent);
+  if (isMac) {
+    showShot('shot-mac');
+    const win = document.getElementById('dl-win'), mac = document.getElementById('dl-mac');
+    win.classList.remove('primary');
+    mac.classList.add('primary');
+    mac.parentNode.insertBefore(mac, win);
+  }
+
+  // Point the buttons at the files of the latest release. The links already go to the
+  // releases page, so a failed request changes nothing.
+  fetch('https://api.github.com/repos/rrgmc/favdir/releases/latest')
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(release => {
+      const find = suffix => release.assets.find(a => a.name.endsWith(suffix));
+      const win = find('-win64.exe'), mac = find('-macos.dmg');
+      if (win) document.getElementById('dl-win').href = win.browser_download_url;
+      if (mac) document.getElementById('dl-mac').href = mac.browser_download_url;
+      const date = new Date(release.published_at).toLocaleDateString('en-GB',
+        { year: 'numeric', month: 'long', day: 'numeric' });
+      const note = document.getElementById('release-note');
+      note.textContent = '';
+      const link = document.createElement('a');
+      link.href = release.html_url;
+      link.textContent = release.tag_name.replace(/^v/, 'Version ');
+      note.append(link, ', released ' + date + '. Free and open source, under the MIT License.');
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>
