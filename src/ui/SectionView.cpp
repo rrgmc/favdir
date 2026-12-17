@@ -8,6 +8,8 @@
 #include <QPainter>
 #include <QTimer>
 
+#include <algorithm>
+
 namespace {
 constexpr int EmptyHeight = 44;
 #ifdef Q_OS_MACOS
@@ -21,7 +23,7 @@ SectionView::SectionView(SectionModel *model, QWidget *parent)
 {
     setModel(model);
     setItemDelegate(new FolderDelegate(this));
-    setSelectionMode(QAbstractItemView::SingleSelection);
+    setSelectionMode(QAbstractItemView::ExtendedSelection);
     setDragDropMode(QAbstractItemView::DragDrop);
     setDefaultDropAction(Qt::MoveAction);
     setDropIndicatorShown(true);
@@ -42,11 +44,7 @@ SectionView::SectionView(SectionModel *model, QWidget *parent)
     connect(model, &QAbstractItemModel::modelReset, this, &QWidget::updateGeometry);
     connect(model, &SectionModel::foldersDropped, this, [this](const QList<QUuid> &ids) {
         // The store change resets the model again after this signal; select once it settles.
-        const QUuid id = ids.first();
-        QTimer::singleShot(0, this, [this, id] {
-            if (selectId(id))
-                setFocus(Qt::OtherFocusReason);
-        });
+        QTimer::singleShot(0, this, [this, ids] { emit foldersArrived(ids); });
     });
 }
 
@@ -81,6 +79,34 @@ void SectionView::clearCurrent()
     selectionModel()->clear();
 }
 
+QList<QUuid> SectionView::selectedIds() const
+{
+    QList<int> rows;
+    for (const QModelIndex &index : selectionModel()->selectedIndexes())
+        rows.append(index.row());
+    std::sort(rows.begin(), rows.end());
+    QList<QUuid> ids;
+    for (int row : std::as_const(rows))
+        ids.append(m_model->idAt(row));
+    return ids;
+}
+
+void SectionView::selectIds(const QList<QUuid> &ids, const QUuid &current)
+{
+    QItemSelection selection;
+    for (const QUuid &id : ids) {
+        const int row = m_model->rowOf(id);
+        if (row >= 0)
+            selection.select(m_model->index(row), m_model->index(row));
+    }
+    selectionModel()->select(selection, QItemSelectionModel::ClearAndSelect);
+    const int row = m_model->rowOf(current);
+    if (row >= 0)
+        selectionModel()->setCurrentIndex(m_model->index(row), QItemSelectionModel::NoUpdate);
+    else
+        selectionModel()->clearCurrentIndex();
+}
+
 QSize SectionView::sizeHint() const
 {
     const int rows = m_model->rowCount();
@@ -102,12 +128,16 @@ void SectionView::keyPressEvent(QKeyEvent *event)
     const int count = m_model->rowCount();
     const Qt::KeyboardModifiers mods = event->modifiers() & ~Qt::KeypadModifier;
 
+    if (event->matches(QKeySequence::SelectAll)) {
+        emit selectAllRequested();
+        return;
+    }
     if (mods == Qt::NoModifier) {
         switch (event->key()) {
         case Qt::Key_Return:
         case Qt::Key_Enter:
             if (row >= 0)
-                emit runAction(currentId(), 0);
+                emit runActionOnSelection(0);
             return;
         case Qt::Key_Up:
             if (row <= 0) {
@@ -124,7 +154,7 @@ void SectionView::keyPressEvent(QKeyEvent *event)
         default:
             if (event->key() >= Qt::Key_1 && event->key() <= Qt::Key_9) {
                 if (row >= 0)
-                    emit runAction(currentId(), event->key() - Qt::Key_1);
+                    emit runActionOnSelection(event->key() - Qt::Key_1);
                 return;
             }
             break;
@@ -150,6 +180,38 @@ int SectionView::chipAt(const QPoint &pos, QModelIndex *index) const
                                   at.data(SectionModel::ActionNamesRole).toStringList(), pos);
 }
 
+QItemSelectionModel::SelectionFlags SectionView::selectionCommand(const QModelIndex &index,
+                                                                  const QEvent *event) const
+{
+    // A click on the empty part of a section keeps the selection.
+    if (!index.isValid())
+        return QItemSelectionModel::NoUpdate;
+    const QItemSelectionModel::SelectionFlags flags = QListView::selectionCommand(index, event);
+    if (flags.testFlag(QItemSelectionModel::Clear) && flags.testFlag(QItemSelectionModel::Select))
+        emit const_cast<SectionView *>(this)->selectionReplaced();
+    return flags;
+}
+
+void SectionView::plainChipEvent(QMouseEvent *event)
+{
+    QMouseEvent plain(event->type(), event->position(), event->scenePosition(),
+                      event->globalPosition(), event->button(), event->buttons(), Qt::NoModifier,
+                      event->pointingDevice());
+    if (event->type() == QEvent::MouseButtonPress)
+        QListView::mousePressEvent(&plain);
+    else
+        QListView::mouseReleaseEvent(&plain);
+    event->setAccepted(plain.isAccepted());
+}
+
+void SectionView::mousePressEvent(QMouseEvent *event)
+{
+    if (event->modifiers() != Qt::NoModifier && chipAt(event->position().toPoint()) >= 0)
+        plainChipEvent(event);
+    else
+        QListView::mousePressEvent(event);
+}
+
 void SectionView::mouseMoveEvent(QMouseEvent *event)
 {
     QModelIndex index;
@@ -173,7 +235,10 @@ void SectionView::mouseReleaseEvent(QMouseEvent *event)
     const int chip = button == Qt::LeftButton || button == Qt::MiddleButton
                          ? chipAt(event->position().toPoint(), &index)
                          : -1;
-    QListView::mouseReleaseEvent(event);
+    if (chip >= 0 && event->modifiers() != Qt::NoModifier)
+        plainChipEvent(event);
+    else
+        QListView::mouseReleaseEvent(event);
     if (chip < 0)
         return;
     const QUuid id = m_model->idAt(index.row());
@@ -203,7 +268,11 @@ void SectionView::contextMenuEvent(QContextMenuEvent *event)
         event->reason() == QContextMenuEvent::Mouse ? indexAt(event->pos()) : currentIndex();
     if (!index.isValid())
         return;
-    setCurrentIndex(index);
+    // The menu acts on the whole selection when it opens on a selected folder.
+    if (selectionModel()->isSelected(index))
+        selectionModel()->setCurrentIndex(index, QItemSelectionModel::NoUpdate);
+    else
+        setCurrentIndex(index);
     const QPoint global = event->reason() == QContextMenuEvent::Mouse
                               ? event->globalPos()
                               : viewport()->mapToGlobal(visualRect(index).bottomLeft());
@@ -253,9 +322,6 @@ void SectionView::paintEvent(QPaintEvent *event)
 void SectionView::currentChanged(const QModelIndex &current, const QModelIndex &previous)
 {
     QListView::currentChanged(current, previous);
-    if (current.isValid()) {
-        // Single selection: keyboard focus moves without Ctrl, so keep the selection in step.
-        selectionModel()->select(current, QItemSelectionModel::ClearAndSelect);
+    if (current.isValid())
         emit currentFolderChanged(m_model->idAt(current.row()));
-    }
 }
