@@ -35,6 +35,8 @@ tool you need with one click or one key. It runs on Windows and macOS.
 | Down (in the filter) | Move into the list |
 | Enter (in the filter) | Run the first action of the first match |
 | Up, Down | Move through the folders, across sections |
+| Shift+Up, Shift+Down | Select several folders |
+| Ctrl+A | Select every folder on the tab |
 | Enter | Run the first action |
 | 1 to 9 | Run that action |
 | Ctrl+1, Ctrl+2, Ctrl+3 | Move the folder to High, Medium or Low |
@@ -50,6 +52,15 @@ tool you need with one click or one key. It runs on Windows and macOS.
 On macOS, Ctrl in this table means ⌘, except where noted.
 
 You can also drag folders from Explorer or Finder onto a section to add them.
+
+## Several folders at once
+
+Ctrl+click (⌘-click on macOS) adds a folder to the selection or takes it out, also in another
+section; Shift+click selects a range. Enter, the number keys and the right-click menu then run an
+action on every selected folder; with several, they offer only the actions all of them have.
+Moving them (Ctrl+1 to Ctrl+3, Ctrl+I), copying their paths (one per line), removing them and
+showing or hiding library actions apply to all of them. Edit and Move up / Move down need a
+single folder. Clicking a button on a folder runs that action on that folder alone.
 
 ## Actions
 
