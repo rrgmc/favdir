@@ -3,6 +3,8 @@
 A small desktop app that keeps a list of the folders you use most, and opens each one in the
 tool you need with one click or one key. It runs on Windows and macOS.
 
+Website and downloads: <https://rrgmc.github.io/favdir/>
+
 ![The favdir window on Windows, with folders in the High, Medium and Low sections](docs/screenshot.png)
 
 ![The favdir window on macOS](docs/screenshot-macos.png)
