@@ -636,6 +636,13 @@ void MainWindow::selectFolder(const Folder &folder)
 
 void MainWindow::revealPath(const QString &path)
 {
+    // A dialog is open (perhaps the question for an earlier path): it comes forward instead, so
+    // questions never stack up.
+    if (QWidget *modal = QApplication::activeModalWidget()) {
+        modal->raise();
+        modal->activateWindow();
+        return;
+    }
     showAndFocus();
     const QString clean = QDir::cleanPath(QDir::fromNativeSeparators(path));
     if (const Folder *existing = m_store->folderWithPath(clean)) {

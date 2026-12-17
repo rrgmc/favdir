@@ -28,6 +28,7 @@ public:
     void showMessage(const QString &text, bool error = false);
     // `favdir --select <path>`: shows the window with that folder selected, on its tab and with
     // the filter cleared when it hides it. A folder not in the list is offered to be added.
+    // While a dialog is open, that dialog comes forward and the path is ignored.
     void revealPath(const QString &path);
 
 signals:

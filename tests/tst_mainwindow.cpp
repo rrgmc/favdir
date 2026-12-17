@@ -615,6 +615,29 @@ private slots:
         QTRY_COMPARE(currentName(), QStringLiteral("unlisted"));
     }
 
+    // A second path while the question is open does not ask again on top of it.
+    void revealDoesNotStackQuestions()
+    {
+        const QString first = m_dir.filePath(QStringLiteral("first"));
+        const QString second = m_dir.filePath(QStringLiteral("second"));
+        QVERIFY(QDir().mkpath(first));
+        QVERIFY(QDir().mkpath(second));
+        int questions = 0;
+        QTimer::singleShot(0, [&] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            QVERIFY(box);
+            ++questions;
+            m_window->revealPath(second);  // returns at once: no second question
+            if (QApplication::activeModalWidget() != box)
+                ++questions;
+            box->reject();
+        });
+        m_window->revealPath(first);
+        QCOMPARE(questions, 1);
+        QVERIFY(!m_store->folderWithPath(first));
+        QVERIFY(!m_store->folderWithPath(second));
+    }
+
     // A path that is not a folder is reported, not offered.
     void revealIgnoresMissingFolder()
     {
