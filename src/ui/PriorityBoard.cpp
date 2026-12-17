@@ -13,6 +13,8 @@
 #include <QApplication>
 #include <QVBoxLayout>
 
+#include <utility>
+
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #endif
@@ -90,17 +92,28 @@ PriorityBoard::PriorityBoard(FolderStore *store, bool active, QWidget *parent)
                 [this, view](const QUuid &id) { setCurrent(view, id); });
         connect(view, &SectionView::runAction, this, &PriorityBoard::runAction);
         connect(view, &SectionView::runActionAndHide, this, &PriorityBoard::runActionAndHide);
+        connect(view, &SectionView::runActionOnSelection, this,
+                &PriorityBoard::runActionOnSelection);
+        connect(view, &SectionView::selectionReplaced, this, [this, view] {
+            for (SectionView *other : std::as_const(m_views)) {
+                if (other != view)
+                    other->clearCurrent();
+            }
+        });
+        connect(view, &SectionView::selectAllRequested, this, &PriorityBoard::selectAll);
+        connect(view, &SectionView::foldersArrived, this,
+                [this](const QList<QUuid> &ids) { selectIds(ids, ids.value(0), true); });
+        connect(view->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+                &PriorityBoard::selectionChanged);
         connect(view, &SectionView::typed, this, &PriorityBoard::typed);
         connect(view, &SectionView::folderContextMenu, this, &PriorityBoard::folderContextMenu);
         connect(view, &SectionView::leaveTop, this, [this, index] { focusNeighbour(index, -1); });
         connect(view, &SectionView::leaveBottom, this, [this, index] { focusNeighbour(index, 1); });
-        connect(model, &QAbstractItemModel::modelReset, this, [this] {
-            updateHeaders();
-            if (!m_restorePending) {
-                m_restorePending = true;
-                QTimer::singleShot(0, this, &PriorityBoard::restoreSelection);
-            }
-        });
+        // Every section resets on a store change; the first one to go still has the whole
+        // selection to save.
+        connect(model, &QAbstractItemModel::modelAboutToBeReset, this,
+                &PriorityBoard::saveSelection);
+        connect(model, &QAbstractItemModel::modelReset, this, &PriorityBoard::updateHeaders);
     }
     layout->addStretch(1);
     setWidget(content);
@@ -205,18 +218,57 @@ void PriorityBoard::setFilter(const QString &filter)
         model->setFilter(filter);
 }
 
+QList<QUuid> PriorityBoard::selectedIds() const
+{
+    QList<QUuid> ids;
+    for (SectionView *view : m_views)
+        ids.append(view->selectedIds());
+    return ids;
+}
+
 bool PriorityBoard::selectId(const QUuid &id, bool focus)
 {
-    for (SectionView *view : std::as_const(m_views)) {
-        if (view->selectId(id)) {
-            setCurrent(view, id);
-            if (focus)
-                view->setFocus(Qt::OtherFocusReason);
-            ensureCurrentVisible();
-            return true;
+    return selectIds({id}, id, focus);
+}
+
+bool PriorityBoard::selectIds(const QList<QUuid> &ids, const QUuid &current, bool focus)
+{
+    const auto viewOf = [this](const QUuid &id) -> SectionView * {
+        for (SectionView *view : std::as_const(m_views)) {
+            if (view->sectionModel()->rowOf(id) >= 0)
+                return view;
         }
+        return nullptr;
+    };
+    QUuid cur = current;
+    SectionView *currentView = cur.isNull() ? nullptr : viewOf(cur);
+    for (qsizetype i = 0; !currentView && i < ids.size(); ++i) {
+        cur = ids.at(i);
+        currentView = viewOf(cur);
     }
-    return false;
+    if (!currentView)
+        return false;
+    // A selection made while a store change settles is the one to keep.
+    if (m_restorePending)
+        m_savedSelection = ids;
+    for (SectionView *view : std::as_const(m_views))
+        view->selectIds(ids, cur);
+    m_currentId = cur;
+    if (focus)
+        currentView->setFocus(Qt::OtherFocusReason);
+    ensureCurrentVisible();
+    emit currentChanged();
+    return true;
+}
+
+void PriorityBoard::selectAll()
+{
+    QList<QUuid> ids;
+    for (SectionModel *model : std::as_const(m_models)) {
+        for (int row = 0; row < model->rowCount(); ++row)
+            ids.append(model->idAt(row));
+    }
+    selectIds(ids, m_currentId, true);
 }
 
 void PriorityBoard::focusFirst()
@@ -231,15 +283,26 @@ void PriorityBoard::focusFirst()
     m_views.first()->setFocus(Qt::OtherFocusReason);
 }
 
-QUuid PriorityBoard::neighbourOf(const QUuid &id) const
+QUuid PriorityBoard::neighbourOf(const QList<QUuid> &ids) const
 {
     for (SectionModel *model : m_models) {
-        const int row = model->rowOf(id);
-        if (row < 0)
+        int first = -1;
+        for (const QUuid &id : ids) {
+            const int row = model->rowOf(id);
+            if (row >= 0 && (first < 0 || row < first))
+                first = row;
+        }
+        if (first < 0)
             continue;
-        if (row + 1 < model->rowCount())
-            return model->idAt(row + 1);
-        return model->idAt(row - 1);
+        for (int row = first + 1; row < model->rowCount(); ++row) {
+            if (!ids.contains(model->idAt(row)))
+                return model->idAt(row);
+        }
+        for (int row = first - 1; row >= 0; --row) {
+            if (!ids.contains(model->idAt(row)))
+                return model->idAt(row);
+        }
+        return {};
     }
     return {};
 }
@@ -270,13 +333,21 @@ int PriorityBoard::visibleCount() const
 
 void PriorityBoard::setCurrent(SectionView *view, const QUuid &id)
 {
+    // Ctrl+click and Shift+click keep the other sections' selection; a plain click clears it
+    // through SectionView::selectionReplaced.
+    Q_UNUSED(view);
     m_currentId = id;
-    for (SectionView *other : std::as_const(m_views)) {
-        if (other != view)
-            other->clearCurrent();
-    }
     ensureCurrentVisible();
     emit currentChanged();
+}
+
+void PriorityBoard::saveSelection()
+{
+    if (m_restorePending)
+        return;
+    m_restorePending = true;
+    m_savedSelection = selectedIds();
+    QTimer::singleShot(0, this, &PriorityBoard::restoreSelection);
 }
 
 void PriorityBoard::restoreSelection()
@@ -285,8 +356,11 @@ void PriorityBoard::restoreSelection()
     bool hadFocus = false;
     for (SectionView *view : std::as_const(m_views))
         hadFocus = hadFocus || view->hasFocus();
-    if (!m_currentId.isNull())
-        selectId(m_currentId, hadFocus);
+    QList<QUuid> ids = std::exchange(m_savedSelection, {});
+    if (ids.isEmpty() && !m_currentId.isNull())
+        ids = {m_currentId};
+    // The current folder stays current unless the filter now hides it.
+    selectIds(ids, m_currentId, hadFocus);
 }
 
 void PriorityBoard::updateHeaders()
@@ -319,9 +393,10 @@ void PriorityBoard::focusNeighbour(int viewIndex, int step)
 void PriorityBoard::ensureCurrentVisible()
 {
     for (SectionView *view : std::as_const(m_views)) {
-        const QModelIndex index = view->currentIndex();
-        if (!index.isValid())
+        const int row = view->sectionModel()->rowOf(m_currentId);
+        if (row < 0)
             continue;
+        const QModelIndex index = view->model()->index(row, 0);
         const QRect rect = view->visualRect(index);
         const QPoint center = view->viewport()->mapTo(widget(), rect.center());
         ensureVisible(center.x(), center.y(), 0, rect.height() / 2 + 8);

@@ -46,9 +46,12 @@ private:
     PriorityBoard *currentBoard() const;
     PriorityBoard *board(bool active) const;
     const Folder *currentFolder() const;
+    // The folders the folder commands act on: the selected ones on the current tab, in list
+    // order, else the current folder.
+    QList<Folder> selectedFolders() const;
     void updateTabTitles();
-    // Enables the folder commands only when a folder is selected, and names the
-    // active/inactive toggle after the current tab.
+    // Enables the folder commands only when a folder is selected (Edit and Move up/down only
+    // when one is), and names the active/inactive toggle after the current tab.
     void updateFolderActions();
     void showAbout();
     void hideWindow();
@@ -63,13 +66,17 @@ private:
 
     // Returns whether the action started.
     bool runAction(const QUuid &folderId, int actionIndex);
+    // Enter or a number key in a list: the action of the selected folder, or with several
+    // selected, the one at that place among their common actions, on each of them.
+    void runActionOnSelection(int actionIndex);
+    bool runActionOnFolders(const QList<QUuid> &folderIds, const Action &action);
     void addFolder();
     void addFolderPath(const QString &path);
     // Switches to the folder's tab and selects it, clearing the filter when it hides the folder.
     void selectFolder(const Folder &folder);
     void editFolder();
     void removeFolder();
-    void copyPath(const QUuid &id);
+    void copyPaths(const QList<QUuid> &ids);
     void moveToPriority(Priority priority);
     void moveBy(int delta);
     void toggleActive();
@@ -90,5 +97,6 @@ private:
     QString m_geometrySetup;  // the monitor setup the geometry was last restored or saved for
     int m_trayAttempts = 0;
     QList<QAction *> m_folderActions;  // need a selected folder
+    QList<QAction *> m_singleFolderActions;  // need exactly one
     QAction *m_toggleAction = nullptr;
 };

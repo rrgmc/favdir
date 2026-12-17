@@ -370,6 +370,47 @@ private slots:
                  QStringLiteral("Shared"));
     }
 
+    // Library actions match by id, folders' own actions by name and command.
+    void commonActionsOfSeveralFolders()
+    {
+        const Action shared{QUuid::createUuid(), QStringLiteral("Shared"), QStringLiteral("x"),
+                            false, true};
+        const Action optional{QUuid::createUuid(), QStringLiteral("Optional"),
+                              QStringLiteral("y"), false, false};
+        FolderStore store(m_path);
+        store.setAutoSave(false);
+        QVERIFY(store.load());
+        store.setActions({shared, optional});
+        const auto custom = [](const QString &command) {
+            return Action{QUuid::createUuid(), QStringLiteral("Log"), command, true};
+        };
+        Folder a = makeFolder(QStringLiteral("a"));
+        a.addedActions.append(optional.id);
+        a.customActions = {custom(QStringLiteral("git log")), custom(QStringLiteral("only a"))};
+        Folder b = makeFolder(QStringLiteral("b"));
+        b.customActions = {custom(QStringLiteral("git log"))};
+        Folder c = makeFolder(QStringLiteral("c"));
+        c.disabledActions.append(shared.id);
+        c.customActions = {custom(QStringLiteral("git log"))};
+        const QUuid idA = store.addFolder(a);
+        const QUuid idB = store.addFolder(b);
+        const QUuid idC = store.addFolder(c);
+
+        const auto namesAndCommands = [](const QList<Action> &actions) {
+            QStringList result;
+            for (const Action &action : actions)
+                result.append(action.name + QLatin1Char(':') + action.command);
+            return result;
+        };
+        QCOMPARE(namesAndCommands(store.commonActions({idA})),
+                 (QStringList{"Shared:x", "Optional:y", "Log:git log", "Log:only a"}));
+        QCOMPARE(namesAndCommands(store.commonActions({idA, idB})),
+                 (QStringList{"Shared:x", "Log:git log"}));
+        QCOMPARE(namesAndCommands(store.commonActions({idA, idB, idC})),
+                 (QStringList{"Log:git log"}));
+        QVERIFY(store.commonActions({}).isEmpty());
+    }
+
     void sectionModelFilters()
     {
         FolderStore store(m_path);

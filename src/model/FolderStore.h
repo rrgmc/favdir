@@ -67,6 +67,9 @@ public:
     void setActionShown(const QUuid &folderId, const QUuid &actionId, bool shown);
     // The library actions shown on the folder, followed by the folder's own actions.
     QList<Action> actionsFor(const Folder &folder) const;
+    // The actions every one of the folders shows, in the order of the first one. Library actions
+    // match by id; a folder's own actions match another folder's by name and command.
+    QList<Action> commonActions(const QList<QUuid> &folderIds) const;
 
     const Settings &settings() const { return m_settings; }
     void setSettings(const Settings &settings);

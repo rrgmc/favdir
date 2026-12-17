@@ -483,6 +483,78 @@ private slots:
         QCOMPARE(clipboard->text(), QDir::toNativeSeparators(m_dir.filePath(QStringLiteral("a"))));
     }
 
+    // Ctrl+click adds and removes folders, also in another section; a plain click starts over.
+    void clicksSelectSeveralFolders()
+    {
+        clickFolder(QStringLiteral("a"));
+        QCOMPARE(selectedNames(), QStringList{"a"});
+        clickFolder(QStringLiteral("c"), Qt::ControlModifier);
+        QCOMPARE(selectedNames(), (QStringList{"a", "c"}));
+        clickFolder(QStringLiteral("b"), Qt::ControlModifier);
+        QCOMPARE(selectedNames(), (QStringList{"a", "b", "c"}));
+        clickFolder(QStringLiteral("a"), Qt::ControlModifier);
+        QCOMPARE(selectedNames(), (QStringList{"b", "c"}));
+        clickFolder(QStringLiteral("d"));
+        QCOMPARE(selectedNames(), QStringList{"d"});
+        key(Qt::Key_A, Qt::ControlModifier);
+        QCOMPARE(selectedNames(), (QStringList{"a", "b", "c", "d"}));
+        // A click on an action button runs it on that folder alone, and selects only it.
+        const QRect chip = chipRect(QStringLiteral("b"));
+        QTest::mouseClick(viewOf(QStringLiteral("b"))->viewport(), Qt::LeftButton,
+                          Qt::NoModifier, chip.center());
+        QCOMPARE(m_window->statusBar()->currentMessage(), QStringLiteral("Noop: b"));
+        QCOMPARE(selectedNames(), QStringList{"b"});
+    }
+
+    void shiftArrowExtendsSelection()
+    {
+        key(Qt::Key_Down);
+        key(Qt::Key_Down, Qt::ShiftModifier);
+        QCOMPARE(selectedNames(), (QStringList{"a", "b"}));
+        key(Qt::Key_Up, Qt::ShiftModifier);
+        QCOMPARE(selectedNames(), QStringList{"a"});
+    }
+
+    void commandsActOnSelection()
+    {
+        clickFolder(QStringLiteral("a"));
+        clickFolder(QStringLiteral("c"), Qt::ControlModifier);
+        QVERIFY(qobject_cast<SectionView *>(QApplication::focusWidget()));
+
+        key(Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QApplication::clipboard()->text(),
+                 QDir::toNativeSeparators(m_dir.filePath(QStringLiteral("a"))) + QLatin1Char('\n')
+                     + QDir::toNativeSeparators(m_dir.filePath(QStringLiteral("c"))));
+
+        key(Qt::Key_Return);
+        QCOMPARE(m_window->statusBar()->currentMessage(), QStringLiteral("Noop: 2 folders"));
+
+        // They move together, keep their order and stay selected.
+        key(Qt::Key_3, Qt::ControlModifier);
+        QCOMPARE(names(m_store->section(true, Priority::Low)), (QStringList{"d", "a", "c"}));
+        QTRY_COMPARE(selectedNames(), (QStringList{"a", "c"}));
+
+        key(Qt::Key_I, Qt::ControlModifier);
+        QCOMPARE(names(m_store->section(false, Priority::Low)), (QStringList{"a", "c"}));
+        QCOMPARE(m_window->statusBar()->currentMessage(),
+                 QStringLiteral("2 folders moved to Inactive."));
+        QTRY_COMPARE(selectedNames(), QStringList{"d"});
+    }
+
+    void removeAsksOnceForSelection()
+    {
+        clickFolder(QStringLiteral("a"));
+        clickFolder(QStringLiteral("b"), Qt::ControlModifier);
+        QTimer::singleShot(0, [] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            QVERIFY(box);
+            QVERIFY(box->text().contains(QStringLiteral("2 folders")));
+            box->button(QMessageBox::Yes)->click();
+        });
+        key(Qt::Key_Delete);
+        QCOMPARE(names(m_store->folders()), (QStringList{"c", "d"}));
+    }
+
     void tabShortcutSwitches()
     {
         auto *tabs = m_window->findChild<QTabWidget *>();
@@ -661,6 +733,57 @@ private:
         QWidget *target = QApplication::focusWidget();
         QVERIFY(target);
         QTest::keyClick(target, k, mods);
+    }
+
+    PriorityBoard *currentBoard() const
+    {
+        return qobject_cast<PriorityBoard *>(m_window->findChild<QTabWidget *>()->currentWidget());
+    }
+
+    // The list on the current tab that shows the folder, and the folder's row in it.
+    SectionView *viewOf(const QString &name, QModelIndex *index = nullptr) const
+    {
+        for (SectionView *view : currentBoard()->findChildren<SectionView *>()) {
+            const int row = view->sectionModel()->rowOf(m_ids.value(name));
+            if (row >= 0) {
+                if (index)
+                    *index = view->model()->index(row, 0);
+                return view;
+            }
+        }
+        return nullptr;
+    }
+
+    QRect chipRect(const QString &name) const
+    {
+        QModelIndex index;
+        SectionView *view = viewOf(name, &index);
+        if (!view)
+            return {};
+        return FolderDelegate::chipRects(view->visualRect(index), view->fontMetrics(),
+                                         index.data(SectionModel::ActionNamesRole).toStringList())
+            .value(0);
+    }
+
+    // Clicks the folder's icon, away from its action buttons.
+    void clickFolder(const QString &name, Qt::KeyboardModifiers mods = Qt::NoModifier)
+    {
+        QModelIndex index;
+        SectionView *view = viewOf(name, &index);
+        QVERIFY(view);
+        const QRect rect = view->visualRect(index);
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, mods,
+                          QPoint(rect.left() + 16, rect.center().y()));
+    }
+
+    QStringList selectedNames() const
+    {
+        QStringList result;
+        for (const QUuid &id : currentBoard()->selectedIds()) {
+            const Folder *f = m_store->folder(id);
+            result.append(f ? f->name : QStringLiteral("<none>"));
+        }
+        return result;
     }
 
     QString currentName() const

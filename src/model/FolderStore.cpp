@@ -11,6 +11,8 @@
 #include <QStandardPaths>
 
 #include <algorithm>
+
+#include <algorithm>
 #include <climits>
 
 namespace {
@@ -310,6 +312,29 @@ QList<Action> FolderStore::actionsFor(const Folder &folder) const
             result.append(a);
     }
     result.append(folder.customActions);
+    return result;
+}
+
+QList<Action> FolderStore::commonActions(const QList<QUuid> &folderIds) const
+{
+    QList<QList<Action>> lists;
+    for (const QUuid &id : folderIds) {
+        if (const Folder *f = folder(id))
+            lists.append(actionsFor(*f));
+    }
+    if (lists.isEmpty())
+        return {};
+    const auto same = [](const Action &a, const Action &b) {
+        return a.id == b.id || (a.name == b.name && a.command == b.command && a.shell == b.shell);
+    };
+    QList<Action> result;
+    for (const Action &a : std::as_const(lists.first())) {
+        const bool everywhere = std::all_of(lists.cbegin() + 1, lists.cend(), [&](const auto &list) {
+            return std::any_of(list.cbegin(), list.cend(), [&](const Action &b) { return same(a, b); });
+        });
+        if (everywhere)
+            result.append(a);
+    }
     return result;
 }
 

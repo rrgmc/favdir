@@ -41,6 +41,8 @@
 #include <QVBoxLayout>
 #include <QWindow>
 
+#include <algorithm>
+
 #ifdef Q_OS_MACOS
 #include "MacApp.h"
 #endif
@@ -56,6 +58,8 @@ namespace {
 constexpr int MessageTimeoutMs = 5000;
 constexpr int ErrorTimeoutMs = 15000;
 constexpr int TrayAttempts = 30;
+// Running an action on more folders than this asks first.
+constexpr qsizetype ManyFolders = 10;
 constexpr int TrayRetryMs = 2000;
 
 QKeySequence nextTabKey()
@@ -98,6 +102,7 @@ MainWindow::MainWindow(FolderStore *store, QWidget *parent)
 
     for (PriorityBoard *b : m_boards) {
         connect(b, &PriorityBoard::runAction, this, &MainWindow::runAction);
+        connect(b, &PriorityBoard::runActionOnSelection, this, &MainWindow::runActionOnSelection);
         connect(b, &PriorityBoard::runActionAndHide, this, [this](const QUuid &id, int index) {
             // On failure the window stays, so the error in the status bar can be read.
             if (runAction(id, index))
@@ -106,6 +111,7 @@ MainWindow::MainWindow(FolderStore *store, QWidget *parent)
         connect(b, &PriorityBoard::folderContextMenu, this, &MainWindow::showContextMenu);
         connect(b, &PriorityBoard::countsChanged, this, &MainWindow::updateTabTitles);
         connect(b, &PriorityBoard::currentChanged, this, &MainWindow::updateFolderActions);
+        connect(b, &PriorityBoard::selectionChanged, this, &MainWindow::updateFolderActions);
         connect(b, &PriorityBoard::typed, this, [this](const QString &text) {
             m_filter->setFocus(Qt::ShortcutFocusReason);
             m_filter->setText(m_filter->text() + text);
@@ -176,8 +182,10 @@ void MainWindow::createActions()
     remove->setShortcuts({QKeySequence(QKeySequence::Delete), QKeySequence(Qt::CTRL | Qt::Key_Backspace)});
     // The filter field keeps its own Copy: a focused line edit claims the shortcut first.
     QAction *copy = folder->addAction(tr("&Copy path"), this, [this] {
-        if (const Folder *f = currentFolder())
-            copyPath(f->id);
+        QList<QUuid> ids;
+        for (const Folder &f : selectedFolders())
+            ids.append(f.id);
+        copyPaths(ids);
     });
     copy->setShortcut(QKeySequence(QKeySequence::Copy));
     folder->addSeparator();
@@ -195,7 +203,8 @@ void MainWindow::createActions()
     down->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Down));
     m_toggleAction = folder->addAction(QString(), this, &MainWindow::toggleActive);
     m_toggleAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_I));
-    m_folderActions << edit << remove << copy << up << down << m_toggleAction;
+    m_folderActions << remove << copy << m_toggleAction;
+    m_singleFolderActions << edit << up << down;
 
     QMenu *tools = menuBar()->addMenu(tr("&Tools"));
     QAction *library = tools->addAction(tr("&Action library…"), this, &MainWindow::editActions);
@@ -348,11 +357,29 @@ void MainWindow::showAbout()
     box.exec();
 }
 
+QList<Folder> MainWindow::selectedFolders() const
+{
+    QList<Folder> folders;
+    const PriorityBoard *b = currentBoard();
+    for (const QUuid &id : b->selectedIds()) {
+        const Folder *f = m_store->folder(id);
+        if (f && f->active == b->isActiveBoard())
+            folders.append(*f);
+    }
+    if (folders.isEmpty()) {
+        if (const Folder *f = currentFolder())
+            folders.append(*f);
+    }
+    return folders;
+}
+
 void MainWindow::updateFolderActions()
 {
-    const bool hasFolder = currentFolder() != nullptr;
+    const qsizetype count = selectedFolders().size();
     for (QAction *action : std::as_const(m_folderActions))
-        action->setEnabled(hasFolder);
+        action->setEnabled(count > 0);
+    for (QAction *action : std::as_const(m_singleFolderActions))
+        action->setEnabled(count == 1);
 
     const bool onActive = currentBoard()->isActiveBoard();
     m_toggleAction->setText(onActive ? tr("Make &inactive") : tr("Make &active"));
@@ -597,6 +624,58 @@ bool MainWindow::runAction(const QUuid &folderId, int actionIndex)
     return false;
 }
 
+void MainWindow::runActionOnSelection(int actionIndex)
+{
+    const QList<Folder> folders = selectedFolders();
+    if (folders.size() == 1) {
+        runAction(folders.first().id, actionIndex);
+        return;
+    }
+    QList<QUuid> ids;
+    for (const Folder &f : folders)
+        ids.append(f.id);
+    const QList<Action> actions = m_store->commonActions(ids);
+    if (actionIndex >= 0 && actionIndex < actions.size())
+        runActionOnFolders(ids, actions.at(actionIndex));
+}
+
+bool MainWindow::runActionOnFolders(const QList<QUuid> &folderIds, const Action &action)
+{
+    // Opening a window per folder is easy to set off by accident with many selected.
+    if (folderIds.size() > ManyFolders) {
+        const auto answer = QMessageBox::question(
+            this, tr("Run action"),
+            tr("Run \"%1\" on %2 folders?").arg(action.name).arg(folderIds.size()));
+        if (answer != QMessageBox::Yes)
+            return false;
+    }
+    const auto onFailure = [window = QPointer<MainWindow>(this)](const QString &message) {
+        if (window)
+            window->showMessage(message, true);
+    };
+    int started = 0;
+    QString lastError;
+    for (const QUuid &id : folderIds) {
+        const Folder *f = m_store->folder(id);
+        if (!f)
+            continue;
+        QString error;
+        if (ActionRunner::run(action, *f, &error, onFailure))
+            ++started;
+        else
+            lastError = error;
+    }
+    if (!lastError.isEmpty()) {
+        showMessage(lastError, true);
+        return false;
+    }
+    if (started == 1 && folderIds.size() == 1)
+        showMessage(tr("%1: %2").arg(action.name, m_store->folder(folderIds.first())->name));
+    else
+        showMessage(tr("%1: %2 folders").arg(action.name).arg(started));
+    return true;
+}
+
 void MainWindow::addFolder()
 {
     const QString dir = QFileDialog::getExistingDirectory(this, tr("Add folder"));
@@ -665,69 +744,90 @@ void MainWindow::revealPath(const QString &path)
 
 void MainWindow::editFolder()
 {
-    const Folder *f = currentFolder();
-    if (!f)
+    const QList<Folder> folders = selectedFolders();
+    if (folders.size() != 1)
         return;
-    FolderDialog dialog(m_store, *f, this);
+    FolderDialog dialog(m_store, folders.first(), this);
     if (dialog.exec() == QDialog::Accepted)
         m_store->updateFolder(dialog.folder());
 }
 
 void MainWindow::removeFolder()
 {
-    const Folder *f = currentFolder();
-    if (!f)
+    const QList<Folder> folders = selectedFolders();
+    if (folders.isEmpty())
         return;
-    const QUuid id = f->id;
-    const auto answer = QMessageBox::question(
-        this, tr("Remove folder"),
-        tr("Remove \"%1\" from favdir? The folder itself is not touched.").arg(f->name));
-    if (answer != QMessageBox::Yes)
+    QList<QUuid> ids;
+    for (const Folder &f : folders)
+        ids.append(f.id);
+    const QString question =
+        folders.size() == 1
+            ? tr("Remove \"%1\" from favdir? The folder itself is not touched.")
+                  .arg(folders.first().name)
+            : tr("Remove %1 folders from favdir? The folders themselves are not touched.")
+                  .arg(folders.size());
+    if (QMessageBox::question(this, tr("Remove folder"), question) != QMessageBox::Yes)
         return;
-    const QUuid next = currentBoard()->neighbourOf(id);
-    m_store->removeFolder(id);
+    const QUuid next = currentBoard()->neighbourOf(ids);
+    for (const QUuid &id : std::as_const(ids))
+        m_store->removeFolder(id);
     currentBoard()->selectId(next, true);
 }
 
-void MainWindow::copyPath(const QUuid &id)
+void MainWindow::copyPaths(const QList<QUuid> &ids)
 {
-    const Folder *f = m_store->folder(id);
-    if (!f)
+    QStringList paths;
+    for (const QUuid &id : ids) {
+        if (const Folder *f = m_store->folder(id))
+            paths.append(QDir::toNativeSeparators(f->path));
+    }
+    if (paths.isEmpty())
         return;
-    const QString path = QDir::toNativeSeparators(f->path);
-    QApplication::clipboard()->setText(path);
-    showMessage(tr("Copied %1").arg(path));
+    // One path per line, for pasting into a terminal or a list.
+    QApplication::clipboard()->setText(paths.join(QLatin1Char('\n')));
+    showMessage(paths.size() == 1 ? tr("Copied %1").arg(paths.first())
+                                  : tr("Copied %1 paths").arg(paths.size()));
 }
 
 void MainWindow::moveToPriority(Priority priority)
 {
-    const Folder *f = currentFolder();
-    if (!f || f->priority == priority)
-        return;
-    m_store->moveTo(f->id, f->active, priority);
+    // In list order, so that they keep their order at the end of the target section.
+    for (const Folder &f : selectedFolders()) {
+        if (f.priority != priority)
+            m_store->moveTo(f.id, f.active, priority);
+    }
 }
 
 void MainWindow::moveBy(int delta)
 {
-    if (const Folder *f = currentFolder())
-        m_store->moveBy(f->id, delta);
+    const QList<Folder> folders = selectedFolders();
+    if (folders.size() == 1)
+        m_store->moveBy(folders.first().id, delta);
 }
 
 void MainWindow::toggleActive()
 {
-    const Folder *f = currentFolder();
-    if (!f)
+    const QList<Folder> folders = selectedFolders();
+    if (folders.isEmpty())
         return;
-    const QUuid id = f->id;
-    const QString name = f->name;
-    const bool nowActive = !f->active;
-    const QUuid next = currentBoard()->neighbourOf(id);
-    m_store->toggleActive(id);
-    // Stay on this tab; the folder is selected on the other one for when the user switches.
-    board(nowActive)->selectId(id);
+    QList<QUuid> ids;
+    for (const Folder &f : folders)
+        ids.append(f.id);
+    const bool nowActive = !folders.first().active;
+    const QUuid next = currentBoard()->neighbourOf(ids);
+    for (const QUuid &id : std::as_const(ids))
+        m_store->toggleActive(id);
+    // Stay on this tab; the folders are selected on the other one for when the user switches.
+    board(nowActive)->selectIds(ids);
     currentBoard()->selectId(next, true);
-    showMessage(nowActive ? tr("%1 moved to Active.").arg(name)
-                          : tr("%1 moved to Inactive.").arg(name));
+    if (folders.size() == 1) {
+        const QString name = folders.first().name;
+        showMessage(nowActive ? tr("%1 moved to Active.").arg(name)
+                              : tr("%1 moved to Inactive.").arg(name));
+    } else {
+        showMessage(nowActive ? tr("%1 folders moved to Active.").arg(folders.size())
+                              : tr("%1 folders moved to Inactive.").arg(folders.size()));
+    }
 }
 
 void MainWindow::editActions()
@@ -848,42 +948,68 @@ void MainWindow::addSourcePageActions(QMenu &menu, const QString &path)
 
 void MainWindow::showContextMenu(const QUuid &id, const QPoint &globalPos)
 {
-    const Folder *f = m_store->folder(id);
-    if (!f)
-        return;
+    // The menu opens on a selected folder for the whole selection, else on that folder alone.
+    QList<Folder> folders = selectedFolders();
+    const auto onFolder = [&id](const Folder &f) { return f.id == id; };
+    if (std::none_of(folders.cbegin(), folders.cend(), onFolder)) {
+        const Folder *f = m_store->folder(id);
+        if (!f)
+            return;
+        folders = {*f};
+    }
+    QList<QUuid> ids;
+    for (const Folder &f : std::as_const(folders))
+        ids.append(f.id);
+    const bool several = ids.size() > 1;
+    const Folder &first = folders.first();
+
     QMenu menu(this);
-    const QList<Action> actions = m_store->actionsFor(*f);
+    // With several folders, the actions they all have.
+    const QList<Action> actions =
+        several ? m_store->commonActions(ids) : m_store->actionsFor(first);
     for (int i = 0; i < actions.size(); ++i) {
         const QString label = i < 9 ? QStringLiteral("&%1  %2").arg(i + 1).arg(actions.at(i).name)
                                     : actions.at(i).name;
-        menu.addAction(label, this, [this, id, i] { runAction(id, i); });
+        if (several)
+            menu.addAction(label, this, [this, ids, a = actions.at(i)] { runActionOnFolders(ids, a); });
+        else
+            menu.addAction(label, this, [this, id = first.id, i] { runAction(id, i); });
     }
     menu.addSeparator();
     if (!m_store->actions().isEmpty()) {
-        // Show or hide library actions on this folder, including the optional ones.
+        // Show or hide library actions, including the optional ones. With several folders an
+        // action is checked when it shows on all of them, and the choice applies to all.
         QMenu *library = menu.addMenu(tr("&Library actions"));
         for (const Action &a : m_store->actions()) {
             const QString label = a.allFolders ? a.name : tr("%1 (optional)").arg(a.name);
             QAction *toggle = library->addAction(label);
             toggle->setCheckable(true);
-            toggle->setChecked(FolderStore::isShown(a, *f));
-            connect(toggle, &QAction::toggled, this, [this, id, actionId = a.id](bool shown) {
-                m_store->setActionShown(id, actionId, shown);
+            toggle->setChecked(std::all_of(folders.cbegin(), folders.cend(), [&a](const Folder &f) {
+                return FolderStore::isShown(a, f);
+            }));
+            connect(toggle, &QAction::toggled, this, [this, ids, actionId = a.id](bool shown) {
+                for (const QUuid &folderId : ids)
+                    m_store->setActionShown(folderId, actionId, shown);
             });
         }
     }
     QMenu *move = menu.addMenu(tr("&Move to"));
     for (Priority p : AllPriorities) {
         QAction *a = move->addAction(priorityLabel(p), this, [this, p] { moveToPriority(p); });
-        a->setEnabled(p != f->priority);
+        a->setEnabled(std::any_of(folders.cbegin(), folders.cend(),
+                                  [p](const Folder &f) { return f.priority != p; }));
     }
-    menu.addAction(f->active ? tr("Make &inactive") : tr("Make &active"), this,
+    menu.addAction(first.active ? tr("Make &inactive") : tr("Make &active"), this,
                    &MainWindow::toggleActive);
-    addSourcePageActions(menu, f->path);
+    if (!several)
+        addSourcePageActions(menu, first.path);
     menu.addSeparator();
-    QAction *copy = menu.addAction(tr("&Copy path"), this, [this, id] { copyPath(id); });
+    QAction *copy = menu.addAction(several ? tr("&Copy paths") : tr("&Copy path"), this,
+                                   [this, ids] { copyPaths(ids); });
     copy->setShortcut(QKeySequence(QKeySequence::Copy));
-    menu.addAction(tr("&Edit…"), this, &MainWindow::editFolder);
-    menu.addAction(tr("&Remove…"), this, &MainWindow::removeFolder);
+    QAction *edit = menu.addAction(tr("&Edit…"), this, &MainWindow::editFolder);
+    edit->setEnabled(!several);
+    menu.addAction(several ? tr("&Remove %1 folders…").arg(ids.size()) : tr("&Remove…"), this,
+                   &MainWindow::removeFolder);
     menu.exec(globalPos);
 }
