@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.15.2] - 2026-12-17
+
+### Changed
+
+- Move to no longer scrolls the list to the moved folders; the list stays where it was.
+
 ## [1.15.1] - 2026-12-17
 
 ### Added
