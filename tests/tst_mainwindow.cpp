@@ -560,6 +560,78 @@ private slots:
         QCOMPARE(editor.actions().size(), 0);
     }
 
+    // --select: a listed folder is selected on its own tab, through a filter that hides it.
+    void revealSelectsListedFolder()
+    {
+        Folder d = *m_store->folder(m_ids.value(QStringLiteral("d")));
+        d.active = false;
+        m_store->updateFolder(d);
+        auto *tabs = m_window->findChild<QTabWidget *>();
+        QVERIFY(tabs);
+        QCOMPARE(tabs->currentIndex(), 0);
+
+        m_filter->setText(QStringLiteral("zzz"));
+        m_window->revealPath(QDir::toNativeSeparators(m_dir.filePath(QStringLiteral("d"))));
+        QCOMPARE(tabs->currentIndex(), 1);
+        QVERIFY(m_filter->text().isEmpty());
+        QCOMPARE(currentName(), QStringLiteral("d"));
+
+        // A filter that shows the folder stays.
+        m_filter->setText(QStringLiteral("b"));
+        m_window->revealPath(m_dir.filePath(QStringLiteral("b")) + QStringLiteral("/"));
+        QCOMPARE(tabs->currentIndex(), 0);
+        QCOMPARE(m_filter->text(), QStringLiteral("b"));
+        QCOMPARE(currentName(), QStringLiteral("b"));
+    }
+
+    // --select with a folder not in the list asks before adding it.
+    void revealOffersToAddUnlistedFolder()
+    {
+        const QString path = m_dir.filePath(QStringLiteral("unlisted"));
+        QVERIFY(QDir().mkpath(path));
+        const auto answerWith = [](const QString &text) {
+            QTimer::singleShot(0, [text] {
+                auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                QVERIFY(box);
+                for (QAbstractButton *b : box->buttons())
+                    if (b->text() == text)
+                        b->click();
+            });
+        };
+        const qsizetype before = m_store->folders().size();
+
+        answerWith(QStringLiteral("Cancel"));
+        m_window->revealPath(path);
+        QCOMPARE(m_store->folders().size(), before);
+
+        answerWith(QStringLiteral("&Add"));
+        m_window->revealPath(path);
+        QCOMPARE(m_store->folders().size(), before + 1);
+        QVERIFY(m_store->folderWithPath(path));
+        // The offscreen platform does not give the window back its activation when the question
+        // closes, as a desktop does.
+        m_window->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(m_window.get()));
+        QTRY_COMPARE(currentName(), QStringLiteral("unlisted"));
+    }
+
+    // A path that is not a folder is reported, not offered.
+    void revealIgnoresMissingFolder()
+    {
+        bool asked = false;
+        QTimer::singleShot(0, [&asked] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                asked = true;
+                box->reject();
+            }
+        });
+        const qsizetype before = m_store->folders().size();
+        m_window->revealPath(m_dir.filePath(QStringLiteral("no-such-folder")));
+        QCoreApplication::processEvents();
+        QVERIFY(!asked);
+        QCOMPARE(m_store->folders().size(), before);
+    }
+
 private:
     void key(Qt::Key k, Qt::KeyboardModifiers mods = Qt::NoModifier)
     {

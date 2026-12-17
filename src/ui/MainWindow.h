@@ -26,6 +26,9 @@ public:
     void toggleFromTray();
     void setHotkeyError(const QString &error);
     void showMessage(const QString &text, bool error = false);
+    // `favdir --select <path>`: shows the window with that folder selected, on its tab and with
+    // the filter cleared when it hides it. A folder not in the list is offered to be added.
+    void revealPath(const QString &path);
 
 signals:
     // Help > Check for updates; main.cpp connects it to the UpdateNotifier.
@@ -61,6 +64,8 @@ private:
     bool runAction(const QUuid &folderId, int actionIndex);
     void addFolder();
     void addFolderPath(const QString &path);
+    // Switches to the folder's tab and selects it, clearing the filter when it hides the folder.
+    void selectFolder(const Folder &folder);
     void editFolder();
     void removeFolder();
     void copyPath(const QUuid &id);

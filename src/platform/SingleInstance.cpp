@@ -1,5 +1,7 @@
 #include "SingleInstance.h"
 
+#include "Foreground.h"
+#include "model/InstanceMessage.h"
 #include "model/TestMode.h"
 
 #include <QCryptographicHash>
@@ -7,9 +9,10 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 
+#include <memory>
+
 namespace {
 constexpr int TimeoutMs = 1000;
-constexpr char ShowCommand[] = "show\n";
 } // namespace
 
 SingleInstance::SingleInstance(QObject *parent)
@@ -23,13 +26,14 @@ SingleInstance::SingleInstance(QObject *parent)
     m_name = QStringLiteral("favdir-") + QString::fromLatin1(hash);
 }
 
-bool SingleInstance::start()
+bool SingleInstance::start(const QByteArray &message)
 {
     {
         QLocalSocket socket;
         socket.connectToServer(m_name);
         if (socket.waitForConnected(TimeoutMs)) {
-            socket.write(ShowCommand);
+            Foreground::allowOtherProcess();
+            socket.write(message);
             socket.waitForBytesWritten(TimeoutMs);
             socket.disconnectFromServer();
             return false;
@@ -45,10 +49,16 @@ bool SingleInstance::start()
     }
     connect(m_server, &QLocalServer::newConnection, this, [this] {
         while (QLocalSocket *socket = m_server->nextPendingConnection()) {
-            connect(socket, &QLocalSocket::readyRead, this, [this, socket] {
-                if (socket->readAll().contains("show"))
-                    emit showRequested();
-                socket->disconnectFromServer();
+            // The sender closes the connection once it has written; a line may come in parts.
+            auto buffer = std::make_shared<QByteArray>();
+            connect(socket, &QLocalSocket::readyRead, this, [this, socket, buffer] {
+                buffer->append(socket->readAll());
+                for (const InstanceMessage::Command &command : InstanceMessage::take(buffer.get())) {
+                    if (command.kind == InstanceMessage::Command::Kind::Select)
+                        emit selectRequested(command.path);
+                    else
+                        emit showRequested();
+                }
             });
             connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
         }

@@ -42,6 +42,7 @@ qt_add_library(favdir_core STATIC
     src/model/Folder.h src/model/Folder.cpp
     src/model/FolderStore.h src/model/FolderStore.cpp
     src/model/IconFinder.h src/model/IconFinder.cpp
+    src/model/InstanceMessage.h src/model/InstanceMessage.cpp
     src/model/SectionModel.h src/model/SectionModel.cpp
     src/model/TestMode.h src/model/TestMode.cpp
     src/actions/ActionRunner.h src/actions/ActionRunner.cpp
@@ -101,20 +102,23 @@ qt_add_executable(favdir WIN32 MACOSX_BUNDLE
     src/main.cpp
     src/platform/GlobalHotkey.h src/platform/GlobalHotkey.cpp src/platform/GlobalHotkeyBackend.h
     src/platform/SingleInstance.h src/platform/SingleInstance.cpp
+    src/platform/Foreground.h
 )
 
 # The executable icon. Regenerate the files with the make_icons target after changing the
 # drawing in src/ui/Icons.cpp.
 if(WIN32)
-    target_sources(favdir PRIVATE src/platform/GlobalHotkey_win.cpp resources/favdir.rc)
+    target_sources(favdir PRIVATE src/platform/GlobalHotkey_win.cpp src/platform/Foreground_win.cpp
+        resources/favdir.rc)
 elseif(APPLE)
-    target_sources(favdir PRIVATE src/platform/GlobalHotkey_mac.cpp resources/favdir.icns)
+    target_sources(favdir PRIVATE src/platform/GlobalHotkey_mac.cpp src/platform/Foreground_none.cpp
+        resources/favdir.icns)
     set_source_files_properties(resources/favdir.icns PROPERTIES
         MACOSX_PACKAGE_LOCATION Resources)
     set_target_properties(favdir PROPERTIES MACOSX_BUNDLE_ICON_FILE favdir.icns)
     target_link_libraries(favdir PRIVATE "-framework Carbon")
 else()
-    target_sources(favdir PRIVATE src/platform/GlobalHotkey_none.cpp)
+    target_sources(favdir PRIVATE src/platform/GlobalHotkey_none.cpp src/platform/Foreground_none.cpp)
 endif()
 
 target_compile_definitions(favdir PRIVATE FAVDIR_VERSION="${PROJECT_VERSION}")
@@ -146,7 +150,8 @@ endif()
 enable_testing()
 
 foreach(test_name tst_folderstore tst_actionrunner tst_androidicon tst_dialogscreens
-        tst_gitremote tst_iconfinder tst_mainwindow tst_testmode tst_updatenotifier
+        tst_gitremote tst_iconfinder tst_instancemessage tst_mainwindow tst_testmode
+        tst_updatenotifier
         tst_windowplacement)
     qt_add_executable(${test_name} tests/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE favdir_ui Qt6::Test)
