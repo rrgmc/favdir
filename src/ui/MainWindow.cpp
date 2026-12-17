@@ -793,8 +793,11 @@ void MainWindow::moveToPriority(Priority priority)
 {
     // In list order, so that they keep their order at the end of the target section.
     for (const Folder &f : selectedFolders()) {
-        if (f.priority != priority)
-            m_store->moveTo(f.id, f.active, priority);
+        if (f.priority == priority)
+            continue;
+        // The list stays where it is; the folders stay selected in their new section.
+        currentBoard()->keepScrollOnNextChange();
+        m_store->moveTo(f.id, f.active, priority);
     }
 }
 

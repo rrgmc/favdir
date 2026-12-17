@@ -361,6 +361,12 @@ void PriorityBoard::restoreSelection()
         ids = {m_currentId};
     // The current folder stays current unless the filter now hides it.
     selectIds(ids, m_currentId, hadFocus);
+    m_keepScroll = false;
+}
+
+void PriorityBoard::keepScrollOnNextChange()
+{
+    m_keepScroll = true;
 }
 
 void PriorityBoard::updateHeaders()
@@ -392,6 +398,8 @@ void PriorityBoard::focusNeighbour(int viewIndex, int step)
 
 void PriorityBoard::ensureCurrentVisible()
 {
+    if (m_keepScroll)
+        return;
     for (SectionView *view : std::as_const(m_views)) {
         const int row = view->sectionModel()->rowOf(m_currentId);
         if (row < 0)

@@ -48,6 +48,9 @@ public:
     int visibleCount() const;
     // Scrolls as a mouse wheel turned by `delta` (120 per notch) would.
     void scrollByWheel(int delta);
+    // Leaves the scroll position alone when the selection comes back after the store change
+    // that is about to happen (Move to), instead of scrolling to the current folder.
+    void keepScrollOnNextChange();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -83,6 +86,8 @@ private:
     // again once every section has settled.
     bool m_restorePending = false;
     QList<QUuid> m_savedSelection;
+    // Set by keepScrollOnNextChange until restoreSelection; ensureCurrentVisible does nothing.
+    bool m_keepScroll = false;
     // Scrolls the board while a drag hovers near its top or bottom edge; the sections grow to
     // fit their rows, so their own drag auto-scroll has nothing to scroll.
     QTimer *m_dragScrollTimer;

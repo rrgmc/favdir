@@ -390,6 +390,39 @@ private slots:
         QTRY_COMPARE(currentName(), QStringLiteral("d"));
     }
 
+    // Move to leaves the list where it is, though the folder lands out of sight.
+    void moveToKeepsScrollPosition()
+    {
+        for (int i = 0; i < 30; ++i) {
+            Folder f;
+            f.name = QStringLiteral("extra%1").arg(i);
+            f.path = m_dir.path();
+            f.priority = Priority::Low;
+            m_store->addFolder(f);
+        }
+        m_window->resize(400, 300);
+        auto *board = qobject_cast<PriorityBoard *>(
+            m_window->findChild<QTabWidget *>()->currentWidget());
+        QVERIFY(board);
+        QScrollBar *bar = board->verticalScrollBar();
+        QTRY_VERIFY(bar->maximum() > 0);
+
+        key(Qt::Key_Down);
+        QCOMPARE(currentName(), QStringLiteral("a"));
+        bar->setValue(0);
+
+        key(Qt::Key_3, Qt::ControlModifier);
+        QCOMPARE(m_store->section(true, Priority::Low).last().name, QStringLiteral("a"));
+        QTRY_COMPARE(currentName(), QStringLiteral("a"));
+        QTest::qWait(50);
+        QCOMPARE(bar->value(), 0);
+
+        // Moving through the list still follows the current folder.
+        const QList<Folder> low = m_store->section(true, Priority::Low);
+        board->selectId(low.at(low.size() - 2).id);
+        QTRY_VERIFY(bar->value() > 0);
+    }
+
     void typingInListFilters()
     {
         key(Qt::Key_Down);
