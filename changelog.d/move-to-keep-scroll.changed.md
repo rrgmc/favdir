@@ -1,0 +1,1 @@
+- Move to no longer scrolls the list to the moved folders; the list stays where it was.
