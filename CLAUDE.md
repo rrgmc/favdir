@@ -129,6 +129,10 @@ actions on them. `README.md` describes the features and the build for users.
 - Qt's macOS style (6.8 to 6.10) draws no usable check boxes in item views on macOS 27, at most
   a misplaced one on the first row. `ItemCheckStyle::apply` gives a view a style that paints them
   in code instead; use it on every view with checkable items.
+- `site/` is the web page at https://rrgmc.github.io/favdir/ (one static `index.html`). `pages.yml`
+  publishes it on pushes to `master`, with `docs/screenshot*.png` copied in, so keep those names.
+  To preview it, copy the screenshots into `site/` (do not commit them) and serve the folder over HTTP.
+  Keep what it says in step with the README.
 
 ## Packaging and releases
 
