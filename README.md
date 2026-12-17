@@ -181,6 +181,22 @@ Folders without an icon show a box a shade off the row background. **Placeholder
 the icon in the same dialog, gives that folder's box another colour, and **Use automatic** brings
 the shade back.
 
+## Selecting a folder from other programs
+
+`favdir --select <path>` shows favdir with that folder selected, on its tab, clearing the filter
+when it hides the folder. A folder that is not in the list yet is offered to be added, to the
+current tab and section. When favdir is already running, the new process passes the path on to
+it and exits, so the window comes forward with the folder selected; otherwise favdir starts with
+it. A relative path is taken from the current folder.
+
+Any program or script can use it. Some examples:
+
+- On Windows, a shortcut in `shell:sendto` with the target
+  `"C:\Program Files\favdir\bin\favdir.exe" --select` adds **Send to > favdir** to folders in
+  Explorer.
+- On macOS, the program inside the bundle takes the option, not `open -a`, which does not pass
+  options on to a running app: `/Applications/favdir.app/Contents/MacOS/favdir --select "$PWD"`.
+
 ## Data
 
 Folders, actions and settings are saved as JSON:

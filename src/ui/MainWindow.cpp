@@ -27,6 +27,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QPointer>
 #include <QProgressDialog>
 #include <QScreen>
@@ -607,8 +608,7 @@ void MainWindow::addFolderPath(const QString &path)
 {
     const QString clean = QDir::cleanPath(QDir::fromNativeSeparators(path));
     if (const Folder *existing = m_store->folderWithPath(clean)) {
-        m_tabs->setCurrentWidget(board(existing->active));
-        board(existing->active)->selectId(existing->id, true);
+        selectFolder(*existing);
         showMessage(tr("%1 is already in the list.").arg(existing->name));
         return;
     }
@@ -622,6 +622,45 @@ void MainWindow::addFolderPath(const QString &path)
     const QUuid id = m_store->addFolder(f);
     m_filter->clear();
     currentBoard()->selectId(id, true);
+}
+
+void MainWindow::selectFolder(const Folder &folder)
+{
+    PriorityBoard *target = board(folder.active);
+    m_tabs->setCurrentWidget(target);
+    if (!target->selectId(folder.id, true)) {
+        m_filter->clear();
+        target->selectId(folder.id, true);
+    }
+}
+
+void MainWindow::revealPath(const QString &path)
+{
+    // A dialog is open (perhaps the question for an earlier path): it comes forward instead, so
+    // questions never stack up.
+    if (QWidget *modal = QApplication::activeModalWidget()) {
+        modal->raise();
+        modal->activateWindow();
+        return;
+    }
+    showAndFocus();
+    const QString clean = QDir::cleanPath(QDir::fromNativeSeparators(path));
+    if (const Folder *existing = m_store->folderWithPath(clean)) {
+        selectFolder(*existing);
+        return;
+    }
+    const QString shown = QDir::toNativeSeparators(clean);
+    if (!QFileInfo(clean).isDir()) {
+        showMessage(tr("%1 is not a folder.").arg(shown), true);
+        return;
+    }
+    QMessageBox box(QMessageBox::Question, tr("Add folder"),
+                    tr("%1 is not in favdir. Add it?").arg(shown), QMessageBox::Cancel, this);
+    QPushButton *add = box.addButton(tr("&Add"), QMessageBox::AcceptRole);
+    box.setDefaultButton(add);
+    box.exec();
+    if (box.clickedButton() == add)
+        addFolderPath(clean);
 }
 
 void MainWindow::editFolder()

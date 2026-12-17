@@ -28,9 +28,10 @@ actions on them. `README.md` describes the features and the build for users.
   window only hides it to the tray; quit from the tray menu. Do not kill an instance you did
   not start.
 - Starting favdir while another instance runs only tells that instance to show itself
-  (`SingleInstance`). Try a build in the real app with `task run` or `favdir --data <folder>`:
-  a test copy that runs beside the installed favdir, with its own data and settings. Never stop
-  the installed one.
+  (`SingleInstance`), or with `--select <path>` to select that folder. Other programs rely on
+  that protocol (`InstanceMessage`): keep old messages working. Try a build in the real app with
+  `task run` or `favdir --data <folder>`: a test copy that runs beside the installed favdir, with
+  its own data and settings. Never stop the installed one.
 
 ## Layout
 
@@ -52,7 +53,8 @@ actions on them. `README.md` describes the features and the build for users.
   `release.yml` attaches; its contract is `spec/update-check/` in that repository. To try a local
   checkout, configure with `-DFETCHCONTENT_SOURCE_DIR_PERSONAL_AI_SHARED=<folder>`.
 - `src/platform`: `GlobalHotkey` (`RegisterHotKey` on Windows, Carbon on macOS, one
-  `GlobalHotkey_<platform>.cpp` per platform) and `SingleInstance`.
+  `GlobalHotkey_<platform>.cpp` per platform), `SingleInstance` and `Foreground` (lets the
+  running copy come to the front when a second process asks).
 - Libraries: `favdir_core` (model and actions) and `favdir_ui` (widgets), so tests can link them.
   `main.cpp` and `src/platform` belong only to the `favdir` executable.
 - `tests`: `tst_folderstore`, `tst_actionrunner`, `tst_androidicon`, `tst_dialogscreens`,
