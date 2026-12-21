@@ -169,6 +169,11 @@ int main(int argc, char *argv[])
     fill(store, dir);
 
     MainWindow window(&store);
+#ifndef Q_OS_MACOS
+    // Rendered with the real platform but never on the screen; macOS's capture needs the window
+    // on the screen.
+    window.setAttribute(Qt::WA_DontShowOnScreen);
+#endif
     window.showAndFocus();
     // After the show, which restores the size saved last time.
     window.resize(720, 605);
