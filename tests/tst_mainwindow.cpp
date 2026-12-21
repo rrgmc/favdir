@@ -4,6 +4,7 @@
 #include "ui/ActionTableEditor.h"
 #include "ui/ActionsDialog.h"
 #include "ui/FolderDialog.h"
+#include "ui/HiddenPlace.h"
 #include "ui/MainWindow.h"
 #include "ui/MissingIconsDialog.h"
 #include "ui/PriorityBoard.h"
@@ -312,6 +313,63 @@ private slots:
         const QRect available = QGuiApplication::primaryScreen()->availableGeometry();
         QTRY_VERIFY(available.contains(m_window->frameGeometry()));
         QCOMPARE(m_window->size(), QSize(400, 300));
+    }
+
+    // Hidden to the tray, the window goes back where it was, though something moved it while
+    // hidden (Windows does when a monitor leaves).
+    void hiddenWindowReturnsToItsPlace()
+    {
+        const QRect available = QGuiApplication::primaryScreen()->availableGeometry();
+        const QRect place(available.topLeft() + QPoint(60, 70), QSize(400, 300));
+        m_window->setGeometry(place);
+        QTRY_COMPARE(m_window->geometry(), place);
+
+        HiddenPlace hidden;
+        hidden.hide(m_window.get());
+        QVERIFY(!m_window->isVisible());
+        const QPoint pushed(available.topLeft() + QPoint(5, 5));
+        m_window->move(pushed);
+        QTRY_COMPARE(m_window->pos(), pushed);
+
+        hidden.restore();
+        m_window->showAndFocus();
+        QTRY_COMPARE(m_window->geometry(), place);
+    }
+
+    // A maximized window comes back maximized, with its normal geometry kept.
+    void hiddenWindowStaysMaximized()
+    {
+        const QRect available = QGuiApplication::primaryScreen()->availableGeometry();
+        const QRect place(available.topLeft() + QPoint(60, 70), QSize(400, 300));
+        m_window->setGeometry(place);
+        QTRY_COMPARE(m_window->geometry(), place);
+        m_window->showMaximized();
+        QTRY_VERIFY(m_window->isMaximized());
+
+        HiddenPlace hidden;
+        hidden.hide(m_window.get());
+        m_window->setWindowState(Qt::WindowNoState);
+        m_window->setGeometry(QRect(available.topLeft() + QPoint(5, 5), QSize(300, 200)));
+
+        hidden.restore();
+        m_window->showAndFocus();
+        QTRY_VERIFY(m_window->isMaximized());
+        m_window->showNormal();
+        QTRY_COMPARE(m_window->geometry(), place);
+    }
+
+    // A place on a screen that is gone is not taken back.
+    void hiddenWindowLeftOffGoneScreen()
+    {
+        HiddenPlace hidden;
+        m_window->setGeometry(QRect(-50000, -50000, 400, 300));
+        hidden.hide(m_window.get());
+        const QRect available = QGuiApplication::primaryScreen()->availableGeometry();
+        const QRect pushed(available.topLeft() + QPoint(5, 5), QSize(400, 300));
+        m_window->setGeometry(pushed);
+        hidden.restore();
+        m_window->showAndFocus();
+        QTRY_COMPARE(m_window->geometry(), pushed);
     }
 
     void dragNearEdgeScrollsBoard()
