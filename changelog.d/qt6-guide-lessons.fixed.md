@@ -1,1 +1,0 @@
-- The Action library dialog opens tall enough for its text, table and buttons with larger text, as on macOS.
