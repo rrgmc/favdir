@@ -15,7 +15,6 @@ ActionsDialog::ActionsDialog(const QList<Action> &actions, QWidget *parent)
     , m_editor(new ActionTableEditor(ActionTableEditor::Mode::Library, this))
 {
     setWindowTitle(tr("Action library"));
-    resize(720, 420);
     m_editor->setActions(actions);
 
     auto *intro = new QLabel(
@@ -48,6 +47,12 @@ ActionsDialog::ActionsDialog(const QList<Action> &actions, QWidget *parent)
     layout->addWidget(m_editor, 1);
     layout->addWidget(help);
     layout->addWidget(buttons);
+
+    // The wrapped text makes the height depend on the width, which the layout's minimum size
+    // does not cover, so a fixed height can squeeze the table and cut off the buttons (macOS's
+    // controls are larger).
+    constexpr int width = 720;
+    resize(width, std::max(420, layout->totalHeightForWidth(width)));
 }
 
 QList<Action> ActionsDialog::actions() const

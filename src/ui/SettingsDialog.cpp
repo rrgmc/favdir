@@ -46,8 +46,10 @@ SettingsDialog::SettingsDialog(const Settings &settings, const QString &hotkeyEr
         error->setPalette(pal);
         form->addRow(QString(), error);
     }
+    // The symbol stays out of the translated text, so the source charset cannot garble it.
     auto *hint = new QLabel(tr("Shows or hides favdir from any application. "
-                               "Use a combination with Ctrl, Alt or Win/⌘."),
+                               "Use a combination with Ctrl, Alt or %1.")
+                                .arg(QStringLiteral("Win/⌘")),
                             this);
     hint->setWordWrap(true);
     form->addRow(QString(), hint);
