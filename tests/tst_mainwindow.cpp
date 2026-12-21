@@ -2,6 +2,7 @@
 #include "model/SectionModel.h"
 #include "ui/FolderDelegate.h"
 #include "ui/ActionTableEditor.h"
+#include "ui/ActionsDialog.h"
 #include "ui/FolderDialog.h"
 #include "ui/MainWindow.h"
 #include "ui/MissingIconsDialog.h"
@@ -14,11 +15,13 @@
 #include <QFile>
 #include <QImage>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QScreen>
 #include <QScrollBar>
 #include <QSettings>
@@ -631,6 +634,28 @@ private slots:
         QTest::keyClick(table, Qt::Key_Up, mods);
         QCOMPARE(order(), (QStringList{"b", "a", "c"}));
         QCOMPARE(table->currentRow(), 1);
+    }
+
+    // Wrapped text makes a dialog's height depend on its width, which the layout's minimum size
+    // ignores. With larger text (macOS's controls are larger) the dialogs still fit their content.
+    void dialogsFitWrappedText()
+    {
+        const QFont font = QApplication::font();
+        QFont larger = font;
+        if (font.pointSizeF() > 0)
+            larger.setPointSizeF(font.pointSizeF() * 1.5);
+        else
+            larger.setPixelSize(font.pixelSize() * 3 / 2);
+        QApplication::setFont(larger);
+        const auto restore = qScopeGuard([&font] { QApplication::setFont(font); });
+
+        ActionsDialog actions(m_store->actions(), m_window.get());
+        QVERIFY2(actions.height() >= actions.layout()->totalHeightForWidth(actions.width()),
+                 qPrintable(QStringLiteral("%1 < %2").arg(actions.height()).arg(
+                     actions.layout()->totalHeightForWidth(actions.width()))));
+        FolderDialog folder(m_store.get(), *m_store->folder(m_ids.value(QStringLiteral("a"))),
+                            m_window.get());
+        QVERIFY(folder.height() >= folder.layout()->totalHeightForWidth(folder.width()));
     }
 
     void actionLibraryAsksBeforeRemoving()
