@@ -8,6 +8,7 @@
 #include "ui/MissingIconsDialog.h"
 #include "ui/PriorityBoard.h"
 #include "ui/SectionView.h"
+#include "ui/SettingsDialog.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -656,6 +657,16 @@ private slots:
         FolderDialog folder(m_store.get(), *m_store->folder(m_ids.value(QStringLiteral("a"))),
                             m_window.get());
         QVERIFY(folder.height() >= folder.layout()->totalHeightForWidth(folder.width()));
+    }
+
+    // The hotkey hint keeps its key symbol intact (it stays out of the translated text).
+    void settingsHintShowsKeySymbol()
+    {
+        SettingsDialog dialog(m_store->settings(), QString(), true, m_window.get());
+        bool found = false;
+        for (const QLabel *label : dialog.findChildren<QLabel *>())
+            found = found || label->text().endsWith(QStringLiteral("Win/\u2318."));
+        QVERIFY(found);
     }
 
     void actionLibraryAsksBeforeRemoving()
