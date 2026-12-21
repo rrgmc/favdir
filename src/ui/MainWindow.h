@@ -1,5 +1,6 @@
 #pragma once
 
+#include "HiddenPlace.h"
 #include "model/Folder.h"
 
 #include <QMainWindow>
@@ -58,8 +59,8 @@ private:
     // Restores the geometry saved for the current monitor setup (WindowPlacement), on the first
     // show and on each show from hidden after the setup changed. Not when the window is created:
     // hidden at sign-in, it would be placed on the monitors Windows reported then, which may not
-    // include its own.
-    void restoreSavedGeometry();
+    // include its own. Returns whether it placed the window.
+    bool restoreSavedGeometry();
     // Saves the geometry for the current monitor setup, unless the window is hidden and was
     // placed for another setup: Windows may have moved it while hidden.
     void saveGeometryState();
@@ -95,6 +96,7 @@ private:
     QString m_hotkeyError;
     bool m_geometryRestored = false;
     QString m_geometrySetup;  // the monitor setup the geometry was last restored or saved for
+    HiddenPlace m_hiddenPlace;  // where the window was when hidden to the tray
     int m_trayAttempts = 0;
     QList<QAction *> m_folderActions;  // need a selected folder
     QList<QAction *> m_singleFolderActions;  // need exactly one

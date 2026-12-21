@@ -126,6 +126,10 @@ actions on them. `README.md` describes the features and the build for users.
   for Windows, and `saveGeometry()` records the screen Qt has on record, which goes stale. It
   restores again when shown from hidden on another setup, and keeps a saved place on the screens
   there are.
+- On the same setup, a window hidden to the tray goes back to where it was hidden (`HiddenPlace`):
+  when a monitor leaves, Windows 11 pushes windows that overlap no remaining screen onto them, and
+  when it returns it moves back the shown windows but not the hidden ones. Not `restoreGeometry()`,
+  which picks the screen by its index in `QGuiApplication::screens()`.
 - Qt's macOS style (6.8 to 6.10) draws no usable check boxes in item views on macOS 27, at most
   a misplaced one on the first row. `ItemCheckStyle::apply` gives a view a style that paints them
   in code instead; use it on every view with checkable items.

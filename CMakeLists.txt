@@ -66,6 +66,7 @@ qt_add_library(favdir_ui STATIC
     src/ui/FolderDelegate.h src/ui/FolderDelegate.cpp
     src/ui/FolderIcon.h src/ui/FolderIcon.cpp
     src/ui/FolderDialog.h src/ui/FolderDialog.cpp
+    src/ui/HiddenPlace.h src/ui/HiddenPlace.cpp
     src/ui/IconPickerDialog.h src/ui/IconPickerDialog.cpp
     src/ui/Icons.h src/ui/Icons.cpp
     src/ui/ItemCheckStyle.h src/ui/ItemCheckStyle.cpp

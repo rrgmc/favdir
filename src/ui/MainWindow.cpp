@@ -396,7 +396,12 @@ void MainWindow::updateTabTitles()
 
 void MainWindow::showAndFocus()
 {
-    restoreSavedGeometry();
+    // Placed for another monitor setup, the window keeps that place; on the same setup it goes
+    // back where it was hidden to the tray, if Windows moved it meanwhile (HiddenPlace).
+    if (restoreSavedGeometry())
+        m_hiddenPlace.clear();
+    else
+        m_hiddenPlace.restore();
     if (m_tray)
         m_tray->setDockIconVisible(true);
     if (isMinimized())
@@ -451,7 +456,7 @@ void MainWindow::hideWindow()
 {
     saveGeometryState();
     if (m_tray) {
-        hide();
+        m_hiddenPlace.hide(this);
         m_tray->setDockIconVisible(false);
     } else
         showMinimized();
@@ -476,11 +481,11 @@ QString currentSetup()
 }
 } // namespace
 
-void MainWindow::restoreSavedGeometry()
+bool MainWindow::restoreSavedGeometry()
 {
     const QString setup = currentSetup();
     if (m_geometryRestored && (isVisible() || setup == m_geometrySetup))
-        return;
+        return false;
     const bool first = !m_geometryRestored;
     m_geometryRestored = true;
     m_geometrySetup = setup;
@@ -492,13 +497,12 @@ void MainWindow::restoreSavedGeometry()
         entry = settings.value(placementKey(settings.value(LastSetupKey).toString())).toMap();
     if (entry.isEmpty()) {
         // Saved by favdir 1.14 and earlier.
-        if (first)
-            restoreGeometry(settings.value(QStringLiteral("window/geometry")).toByteArray());
-        return;
+        return first
+               && restoreGeometry(settings.value(QStringLiteral("window/geometry")).toByteArray());
     }
     const QRect saved = entry.value(GeometryField).toRect();
     if (!saved.isValid())
-        return;
+        return false;
 
     QList<QRect> available;
     if (QScreen *primary = QGuiApplication::primaryScreen())
@@ -518,6 +522,7 @@ void MainWindow::restoreSavedGeometry()
     setGeometry(WindowPlacement::placed(saved, available, frame));
     if (entry.value(MaximizedField).toBool())
         setWindowState(windowState() | Qt::WindowMaximized);
+    return true;
 }
 
 void MainWindow::saveGeometryState()
