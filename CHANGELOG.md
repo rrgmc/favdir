@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.16.0] - 2026-12-21
+
+### Fixed
+
+- The window hidden to the tray comes back on its own monitor after a monitor was switched off or taken by a KVM switch while it was hidden.
+- The Action library dialog opens tall enough for its text, table and buttons with larger text, as on macOS.
+
 ## [1.15.2] - 2026-12-17
 
 ### Changed
