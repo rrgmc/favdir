@@ -1,1 +1,0 @@
-- Actions can have an icon, shown with the name or instead of it. Pick one from more than 5,000 bundled icons, which include the logos of AI tools such as Claude, ChatGPT, Gemini and Antigravity.
