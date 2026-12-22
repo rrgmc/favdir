@@ -1,1 +1,0 @@
-- The right-click menu of a folder in a git repository has **Git pull**, which updates the folder in the background and shows the result in the status bar. It also works on several selected folders.

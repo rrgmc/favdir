@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.17.0] - 2026-12-22
+
+### Added
+
+- Actions can have an icon, shown with the name or instead of it. Pick one from more than 5,000 bundled icons, which include the logos of AI tools such as Claude, ChatGPT, Gemini and Antigravity.
+- The right-click menu of a folder in a git repository has **Git pull**, which updates the folder in the background and shows the result in the status bar. It also works on several selected folders.
+
 ## [1.16.0] - 2026-12-21
 
 ### Fixed
