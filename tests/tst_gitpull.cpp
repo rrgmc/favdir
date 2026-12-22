@@ -6,6 +6,7 @@
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTemporaryFile>
 #include <QTest>
 
 #include <memory>
@@ -25,8 +26,10 @@ class TestGitPull : public QObject
 private slots:
     void initTestCase()
     {
-        // Keep the user's git configuration out of the test.
-        qputenv("GIT_CONFIG_GLOBAL", QFile::encodeName(QProcess::nullDevice()));
+        // Keep the user's git configuration out of the test. Git for Windows cannot read the null
+        // device as a file.
+        QVERIFY(m_config.open());
+        qputenv("GIT_CONFIG_GLOBAL", QFile::encodeName(m_config.fileName()));
         qputenv("GIT_CONFIG_NOSYSTEM", "1");
         for (const char *who : {"AUTHOR", "COMMITTER"}) {
             qputenv((QByteArray("GIT_") + who + "_NAME").constData(), "Test");
@@ -170,6 +173,7 @@ private:
         return *result;
     }
 
+    QTemporaryFile m_config;
     std::unique_ptr<QTemporaryDir> m_dir;
 };
 
