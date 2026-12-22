@@ -1,5 +1,7 @@
 #include "ActionRunner.h"
 
+#include "WatchedProcess.h"
+
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
@@ -7,7 +9,6 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QStandardPaths>
-#include <QTemporaryFile>
 #include <QUrl>
 
 #include <memory>
@@ -25,58 +26,23 @@ QString tr(const char *text)
     return QCoreApplication::translate("ActionRunner", text);
 }
 
-constexpr qsizetype MaxErrorOutput = 300;
-
-// The command's standard error as one line, shortened for the status bar.
-QString errorOutput(QTemporaryFile *file)
-{
-    if (!file->open())
-        return {};
-    QString text = QString::fromLocal8Bit(file->readAll()).simplified();
-    if (text.size() > MaxErrorOutput)
-        text = text.left(MaxErrorOutput - 1) + QChar(0x2026);
-    return text;
-}
-
 // Starts a shell command and reports a non-zero exit through `onFailure`.
-//
-// Output goes to files, not pipes, so a command that outlives favdir cannot fail writing to a
-// closed pipe. The QProcess has no parent and is deleted only when the command ends: deleting a
-// running QProcess kills it, and the command must survive favdir quitting.
 bool startWatched(QProcess *process, const QString &actionName,
                   const FailureHandler &onFailure, QString *error)
 {
-    auto *stderrFile = new QTemporaryFile(process);
-    if (stderrFile->open()) {
-        stderrFile->close();
-        process->setStandardErrorFile(stderrFile->fileName());
-    }
-    process->setStandardInputFile(QProcess::nullDevice());
-    process->setStandardOutputFile(QProcess::nullDevice());
-
-    QObject::connect(process, &QProcess::finished, process,
-                     [process, stderrFile, actionName, onFailure](int code,
-                                                                  QProcess::ExitStatus status) {
-                         process->deleteLater();
-                         if (!onFailure || (status == QProcess::NormalExit && code == 0))
-                             return;
-                         const QString output = errorOutput(stderrFile);
-                         QString message =
-                             status == QProcess::CrashExit
-                                 ? tr("\"%1\" stopped unexpectedly.").arg(actionName)
-                                 : tr("\"%1\" failed with exit code %2.").arg(actionName).arg(code);
-                         if (!output.isEmpty())
-                             message += QLatin1Char(' ') + output;
-                         onFailure(message);
-                     });
-
-    process->start();
-    if (process->waitForStarted())
-        return true;
-    if (error)
-        *error = tr("\"%1\" could not be started: %2").arg(process->program(), process->errorString());
-    delete process;
-    return false;
+    const auto report = [actionName, onFailure](const WatchedProcess::Outcome &outcome) {
+        if (!onFailure || outcome.succeeded())
+            return;
+        QString message = outcome.crashed ? tr("\"%1\" stopped unexpectedly.").arg(actionName)
+                                          : tr("\"%1\" failed with exit code %2.")
+                                                .arg(actionName)
+                                                .arg(outcome.exitCode);
+        const QString output = WatchedProcess::oneLine(outcome.errorOutput);
+        if (!output.isEmpty())
+            message += QLatin1Char(' ') + output;
+        onFailure(message);
+    };
+    return WatchedProcess::start(process, WatchedProcess::Output::Discard, report, error);
 }
 } // namespace
 
@@ -107,6 +73,22 @@ QProcessEnvironment environmentForActions()
 #else
     return QProcessEnvironment::systemEnvironment();
 #endif
+}
+
+QString findProgram(const QString &program, const QProcessEnvironment &env)
+{
+#ifdef Q_OS_WIN
+    // Windows looks for the program on favdir's own PATH, which may be out of date.
+    if (!program.contains(QLatin1Char('/')) && !program.contains(QLatin1Char('\\'))) {
+        const QString found = QStandardPaths::findExecutable(
+            program, env.value(QStringLiteral("PATH")).split(QLatin1Char(';'), Qt::SkipEmptyParts));
+        if (!found.isEmpty())
+            return found;
+    }
+#else
+    Q_UNUSED(env);
+#endif
+    return program;
 }
 
 QString expand(const QString &command, const Folder &folder)
@@ -191,31 +173,15 @@ bool run(const Action &action, const Folder &folder, QString *error,
     }
 
     const QProcessEnvironment env = environmentForActions();
-    QString program = inv->program;
-#ifdef Q_OS_WIN
-    // Windows looks for the program on favdir's own PATH, which may be out of date.
-    if (inv->nativeArguments.isEmpty() && !program.contains(QLatin1Char('/'))
-        && !program.contains(QLatin1Char('\\'))) {
-        const QString found = QStandardPaths::findExecutable(
-            program, env.value(QStringLiteral("PATH")).split(QLatin1Char(';'), Qt::SkipEmptyParts));
-        if (!found.isEmpty())
-            program = found;
-    }
-#endif
-
     auto process = std::make_unique<QProcess>();
-    process->setProgram(program);
+    process->setProgram(inv->nativeArguments.isEmpty() ? findProgram(inv->program, env)
+                                                   : inv->program);
     process->setProcessEnvironment(env);
     process->setArguments(inv->arguments);
     process->setWorkingDirectory(inv->workingDirectory);
 #ifdef Q_OS_WIN
-    if (!inv->nativeArguments.isEmpty()) {
+    if (!inv->nativeArguments.isEmpty())
         process->setNativeArguments(inv->nativeArguments);
-        // Shell mode only uses cmd to launch something else; do not flash a console window.
-        process->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *args) {
-            args->flags |= CREATE_NO_WINDOW;
-        });
-    }
 #endif
     if (action.shell)
         return startWatched(process.release(), action.name, onFailure, error);

@@ -40,8 +40,10 @@ actions on them. `README.md` describes the features and the build for users.
   (ranks the images in a folder that look like its icon), `AndroidIcon` (turns Android XML
   vector drawables and adaptive icons into SVG). No widgets.
 - `src/actions`: `ActionRunner` (expands `{path}`/`{name}` and their `:url` forms, starts
-  detached processes) and `DefaultActions` (first-run actions and default hotkey, per
-  platform).
+  detached processes), `DefaultActions` (first-run actions and default hotkey, per
+  platform), `GitRemote` (reads a repository's remotes without running git), `GitPull` (the menu's
+  Git pull) and `WatchedProcess` (runs a command to its end and keeps its output, for shell
+  actions and `GitPull`).
 - `src/ui`: widgets. `MainWindow` holds two `PriorityBoard`s (Active, Inactive), each with three
   `SectionView`s painted by `FolderDelegate`, which draws each folder's icon or placeholder box
   through `FolderIcon` (image loading and cache, shared with the dialogs). `IconPickerDialog`
@@ -58,7 +60,7 @@ actions on them. `README.md` describes the features and the build for users.
 - Libraries: `favdir_core` (model and actions) and `favdir_ui` (widgets), so tests can link them.
   `main.cpp` and `src/platform` belong only to the `favdir` executable.
 - `tests`: `tst_folderstore`, `tst_actionrunner`, `tst_androidicon`, `tst_dialogscreens`,
-  `tst_iconfinder`, `tst_windowplacement`, `tst_mainwindow`, which drives the window with key presses on the offscreen
+  `tst_gitpull` (real git between temporary repositories), `tst_iconfinder`, `tst_windowplacement`, `tst_mainwindow`, which drives the window with key presses on the offscreen
   platform, and `tst_updatenotifier`, which runs the update
   check against a manifest file with QSettings in a temporary INI file.
 

@@ -193,6 +193,12 @@ QString siteName(const QUrl &webUrl)
     return host;
 }
 
+bool hasRemote(const QString &folder)
+{
+    const QString config = configFile(folder);
+    return !config.isEmpty() && !parseRemotes(readText(config)).isEmpty();
+}
+
 QList<Remote> remotes(const QString &folder)
 {
     const QString config = configFile(folder);

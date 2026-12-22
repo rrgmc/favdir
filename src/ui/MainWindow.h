@@ -86,7 +86,15 @@ private:
     void findMissingIcons();
     void editSettings();
     void showContextMenu(const QUuid &id, const QPoint &globalPos);
+    // Git pull, when every folder is in a repository with a remote, and for one folder the web pages
+    // of its remotes.
+    void addGitActions(QMenu &menu, const QList<Folder> &folders);
     void addSourcePageActions(QMenu &menu, const QString &path);
+    // Pulls the folders one after another, so that two folders of one repository never lock each
+    // other out. Folders added while a pull runs wait for their turn.
+    void pullFolders(const QList<Folder> &folders);
+    void pullNextFolder();
+    void pullFinished(const QString &name, bool succeeded, const QString &message);
 
     FolderStore *m_store;
     QLineEdit *m_filter;
@@ -101,4 +109,8 @@ private:
     QList<QAction *> m_folderActions;  // need a selected folder
     QList<QAction *> m_singleFolderActions;  // need exactly one
     QAction *m_toggleAction = nullptr;
+    QList<Folder> m_pulls;  // the folders of the running Git pull; empty when none runs
+    qsizetype m_pullsDone = 0;
+    QStringList m_failedPulls;  // folder names
+    QString m_firstPullError;
 };

@@ -87,6 +87,11 @@ When a folder is in a git repository, its right-click menu also has **Open on Gi
 GitLab, Bitbucket, Azure DevOps, or the remote's host), which opens the repository's page in
 your browser. With several remotes, **Open source page** lists each one, `origin` first.
 
+**Git pull**, in the same menu, runs `git pull --ff-only` in the background, and the status bar shows
+what changed or why the pull failed. It only moves the branch forward: when you and the remote both
+have new commits, it changes no files and tells you. With several folders selected, it pulls them one
+after another. It needs `git`, and cannot ask for a password: use a credential helper or an SSH agent.
+
 Every action has:
 
 - a **name**, shown on its button;

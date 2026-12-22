@@ -13,6 +13,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QContextMenuEvent>
 #include <QDragEnterEvent>
 #include <QFile>
 #include <QImage>
@@ -20,13 +21,16 @@
 #include <QLayout>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QProcess>
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QScreen>
 #include <QScrollBar>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QTableWidget>
 #include <QTabWidget>
@@ -85,6 +89,35 @@ private slots:
         m_filter = m_window->findChild<QLineEdit *>();
         QVERIFY(m_filter);
         QTRY_COMPARE(QApplication::focusWidget(), m_filter);
+    }
+
+    // The right-click menu offers Git pull only in a repository with a remote, and shows its result.
+    void gitPullFromMenu()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("git")).isEmpty())
+            QSKIP("git is not installed");
+        const auto git = [](const QString &folder, const QStringList &arguments) {
+            QProcess process;
+            process.setWorkingDirectory(folder);
+            process.start(QStringLiteral("git"), arguments);
+            return process.waitForFinished() && process.exitCode() == 0;
+        };
+        const QString a = m_store->folder(m_ids.value(QStringLiteral("a")))->path;
+        QVERIFY(git(a, {"init"}));
+        const auto remove = qScopeGuard([&a] { QDir(a + QStringLiteral("/.git")).removeRecursively(); });
+
+        QTest::keyClick(m_filter, Qt::Key_Down);
+        QWidget *list = QApplication::focusWidget();
+        QVERIFY(qobject_cast<SectionView *>(list));
+        QVERIFY(!clickInContextMenu(list, QStringLiteral("Git pull")));
+
+        // The remote does not exist, so the pull fails without any network access.
+        QVERIFY(git(a, {"remote", "add", "origin", m_dir.filePath(QStringLiteral("no-server"))}));
+        QVERIFY(clickInContextMenu(list, QStringLiteral("Git pull")));
+        QVERIFY(m_window->statusBar()->currentMessage().startsWith(QLatin1String("Git pull: a")));
+        QTRY_VERIFY_WITH_TIMEOUT(m_window->statusBar()->currentMessage().startsWith(
+                                     QLatin1String("Git pull failed: a: ")),
+                                 30000);
     }
 
     // An icon inside the folder is stored relative to it, one elsewhere by its absolute path.
@@ -855,6 +888,29 @@ private slots:
     }
 
 private:
+    // Opens the menu of the current folder of `list` and clicks the item with that text. False without one.
+    bool clickInContextMenu(QWidget *list, const QString &text)
+    {
+        bool found = false;
+        QTimer::singleShot(0, this, [&found, &text] {
+            auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            if (!menu)
+                return;
+            for (QAction *action : menu->actions()) {
+                if (action->text().remove(QLatin1Char('&')) == text) {
+                    found = true;
+                    menu->setActiveAction(action);
+                    QTest::keyClick(menu, Qt::Key_Return);
+                    return;
+                }
+            }
+            menu->close();
+        });
+        QContextMenuEvent event(QContextMenuEvent::Keyboard, QPoint(), list->mapToGlobal(QPoint()));
+        QApplication::sendEvent(list, &event);
+        return found;
+    }
+
     void key(Qt::Key k, Qt::KeyboardModifiers mods = Qt::NoModifier)
     {
         QWidget *target = QApplication::focusWidget();

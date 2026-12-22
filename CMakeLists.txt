@@ -48,7 +48,9 @@ qt_add_library(favdir_core STATIC
     src/actions/ActionRunner.h src/actions/ActionRunner.cpp
     src/actions/ActionTemplates.h src/actions/ActionTemplates.cpp
     src/actions/DefaultActions.h src/actions/DefaultActions.cpp
+    src/actions/GitPull.h src/actions/GitPull.cpp
     src/actions/GitRemote.h src/actions/GitRemote.cpp
+    src/actions/WatchedProcess.h src/actions/WatchedProcess.cpp
 )
 target_include_directories(favdir_core PUBLIC src)
 # Qt6::Svg: SVG and Android XML icons are read through Qt's svg image plugin, and macdeployqt
@@ -151,7 +153,7 @@ endif()
 enable_testing()
 
 foreach(test_name tst_folderstore tst_actionrunner tst_androidicon tst_dialogscreens
-        tst_gitremote tst_iconfinder tst_instancemessage tst_mainwindow tst_testmode
+        tst_gitpull tst_gitremote tst_iconfinder tst_instancemessage tst_mainwindow tst_testmode
         tst_updatenotifier
         tst_windowplacement)
     qt_add_executable(${test_name} tests/${test_name}.cpp)
