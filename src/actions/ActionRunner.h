@@ -40,6 +40,10 @@ std::optional<Invocation> prepare(const Action &action, const Folder &folder,
 // macOS it is favdir's own environment.
 QProcessEnvironment environmentForActions();
 
+// The program to start for a name without a folder, such as "git". On Windows it is looked up on
+// the PATH of `env`; elsewhere, or when not found, it is returned as it is.
+QString findProgram(const QString &program, const QProcessEnvironment &env);
+
 // Called with a message when a started action later fails.
 using FailureHandler = std::function<void(const QString &message)>;
 

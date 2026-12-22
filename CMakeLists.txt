@@ -49,6 +49,7 @@ qt_add_library(favdir_core STATIC
     src/actions/ActionTemplates.h src/actions/ActionTemplates.cpp
     src/actions/DefaultActions.h src/actions/DefaultActions.cpp
     src/actions/GitRemote.h src/actions/GitRemote.cpp
+    src/actions/WatchedProcess.h src/actions/WatchedProcess.cpp
 )
 target_include_directories(favdir_core PUBLIC src)
 # Qt6::Svg: SVG and Android XML icons are read through Qt's svg image plugin, and macdeployqt
