@@ -16,6 +16,9 @@
 // `allFolders` only matters for actions in the library (FolderStore::actions()): set, the action
 // shows on every folder unless the folder hides it; clear, it shows only on folders it was
 // added to.
+//
+// `icon` is the id of an IconLibrary icon, shown before the name, or instead of it with `iconOnly`.
+// An action whose icon is empty or unknown shows its name.
 struct Action
 {
     QUuid id;
@@ -23,6 +26,8 @@ struct Action
     QString command;
     bool shell = false;
     bool allFolders = true;
+    QString icon;
+    bool iconOnly = false;
 
     static constexpr auto OpenCommand = "@open";
 

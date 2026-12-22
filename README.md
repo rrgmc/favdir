@@ -95,6 +95,9 @@ after another. It needs `git`, and cannot ask for a password: use a credential h
 Every action has:
 
 - a **name**, shown on its button;
+- an optional **icon**. Click the **Icon** cell to pick one of the bundled icons: general icons, and
+  the logos of brands and AI tools such as Claude, ChatGPT, Gemini and Antigravity. **Icon only**
+  hides the name on the button; pointing at the button still shows it;
 - a **command**, for example `code "{path}"`. Commands start in the folder. The command
   `@open` opens the folder in Explorer or Finder;
 - a **Shell** option, which runs the command through `cmd /c` (Windows) or `/bin/sh -c`
@@ -380,6 +383,10 @@ To change the Qt version, edit the version at the top of both setup scripts and 
 ## License
 
 favdir is released under the [MIT License](LICENSE).
+
+The action icons come from [Lucide](https://lucide.dev), [Simple Icons](https://simpleicons.org) and
+[Lobe Icons](https://github.com/lobehub/lobe-icons), under
+[their own licences](resources/actionicons/LICENSES.txt). The brand logos are trademarks of their owners.
 
 ## Author
 

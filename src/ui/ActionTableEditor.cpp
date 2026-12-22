@@ -1,7 +1,10 @@
 #include "ActionTableEditor.h"
 
+#include "ActionIcon.h"
+#include "ActionIconDialog.h"
 #include "ItemCheckStyle.h"
 #include "actions/ActionTemplates.h"
+#include "model/IconLibrary.h"
 
 #include <QDropEvent>
 #include <QFileDialog>
@@ -16,8 +19,18 @@
 #include <QVBoxLayout>
 
 namespace {
-enum Column { NameColumn, CommandColumn, ShellColumn, AllFoldersColumn, ColumnCount };
+enum Column {
+    IconColumn,
+    NameColumn,
+    IconOnlyColumn,
+    CommandColumn,
+    ShellColumn,
+    AllFoldersColumn,
+    ColumnCount
+};
 constexpr int IdRole = Qt::UserRole + 1;
+constexpr int IconIdRole = Qt::UserRole + 2;
+constexpr int IconSize = 18;
 
 // A table whose rows reorder by dragging or with Ctrl+Shift+Up/Down.
 //
@@ -60,6 +73,13 @@ protected:
             && (event->key() == Qt::Key_Up || event->key() == Qt::Key_Down)) {
             const int row = currentRow();
             moveRow(row, row + (event->key() == Qt::Key_Up ? -1 : 1));
+            return;
+        }
+        // In the icon column these keys do what a click does.
+        if (currentColumn() == IconColumn && event->modifiers() == Qt::NoModifier
+            && (event->key() == Qt::Key_Space || event->key() == Qt::Key_F2
+                || event->key() == Qt::Key_Return)) {
+            emit cellClicked(currentRow(), IconColumn);
             return;
         }
         QTableWidget::keyPressEvent(event);
@@ -105,11 +125,17 @@ ActionTableEditor::ActionTableEditor(Mode mode, QWidget *parent)
     , m_mode(mode)
     , m_table(new ActionTable(0, ColumnCount, this))
 {
-    m_table->setHorizontalHeaderLabels({tr("Name"), tr("Command"), tr("Shell"), tr("All folders")});
+    m_table->setHorizontalHeaderLabels(
+        {tr("Icon"), tr("Name"), tr("Icon only"), tr("Command"), tr("Shell"), tr("All folders")});
+    m_table->horizontalHeaderItem(IconOnlyColumn)
+        ->setToolTip(tr("Show only the icon on the folders' buttons, without the name"));
     m_table->horizontalHeaderItem(AllFoldersColumn)
         ->setToolTip(tr("Show on every folder. When off, the action is optional and is added "
                         "to folders one by one."));
     m_table->setColumnHidden(AllFoldersColumn, mode != Mode::Library);
+    m_table->setIconSize(QSize(IconSize, IconSize));
+    m_table->horizontalHeader()->setSectionResizeMode(IconColumn, QHeaderView::ResizeToContents);
+    m_table->horizontalHeader()->setSectionResizeMode(IconOnlyColumn, QHeaderView::ResizeToContents);
     m_table->horizontalHeader()->setSectionResizeMode(NameColumn, QHeaderView::Interactive);
     m_table->horizontalHeader()->setSectionResizeMode(CommandColumn, QHeaderView::Stretch);
     m_table->horizontalHeader()->setSectionResizeMode(ShellColumn, QHeaderView::ResizeToContents);
@@ -122,6 +148,11 @@ ActionTableEditor::ActionTableEditor(Mode mode, QWidget *parent)
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed
                              | QAbstractItemView::AnyKeyPressed);
+
+    connect(m_table, &QTableWidget::cellClicked, this, [this](int row, int column) {
+        if (column == IconColumn)
+            chooseIcon(row);
+    });
 
     auto *add = new QPushButton(tr("&Add"), this);
     auto *remove = new QPushButton(tr("&Remove"), this);
@@ -227,6 +258,7 @@ QString ActionTableEditor::helpText()
               "The command <b>@open</b> opens the folder in the file manager. "
               "<b>Shell</b> runs the command through cmd (Windows) or sh (macOS), which "
               "allows scripts, pipes and &amp;&amp;. Commands start in the folder. "
+              "Click the <b>Icon</b> cell to give the action an icon. "
               "The <b>Add</b> menu has templates for applications, terminals and links.");
 }
 
@@ -264,6 +296,8 @@ QList<Action> ActionTableEditor::actions() const
         a.id = m_table->item(row, NameColumn)->data(IdRole).toUuid();
         a.name = m_table->item(row, NameColumn)->text().trimmed();
         a.command = m_table->item(row, CommandColumn)->text().trimmed();
+        a.icon = m_table->item(row, IconColumn)->data(IconIdRole).toString();
+        a.iconOnly = m_table->item(row, IconOnlyColumn)->checkState() == Qt::Checked;
         a.shell = m_table->item(row, ShellColumn)->checkState() == Qt::Checked;
         a.allFolders = m_table->item(row, AllFoldersColumn)->checkState() == Qt::Checked;
         if (a.id.isNull())
@@ -289,10 +323,36 @@ void ActionTableEditor::appendRow(const Action &action)
         return item;
     };
 
+    auto *icon = new QTableWidgetItem;
+    icon->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+    m_table->setItem(row, IconColumn, icon);
+    setRowIcon(row, action.icon);
     m_table->setItem(row, NameColumn, name);
+    m_table->setItem(row, IconOnlyColumn, checkItem(action.iconOnly));
     m_table->setItem(row, CommandColumn, command);
     m_table->setItem(row, ShellColumn, checkItem(action.shell));
     m_table->setItem(row, AllFoldersColumn, checkItem(action.allFolders));
+}
+
+void ActionTableEditor::setRowIcon(int row, const QString &iconId)
+{
+    QTableWidgetItem *item = m_table->item(row, IconColumn);
+    item->setData(IconIdRole, iconId);
+    const QColor text = palette().color(QPalette::Text);
+    const QColor base = palette().color(QPalette::Base);
+    const IconLibrary::Icon *known = IconLibrary::find(iconId);
+    QColor faint = text;
+    faint.setAlphaF(0.35f);
+    item->setIcon(ActionIcon::pixmap(known ? iconId : QStringLiteral("lucide:image-plus"), IconSize,
+                                     devicePixelRatioF(), known ? text : faint, base));
+    item->setToolTip(known ? known->title : tr("Click to choose an icon"));
+}
+
+void ActionTableEditor::chooseIcon(int row)
+{
+    ActionIconDialog dialog(m_table->item(row, IconColumn)->data(IconIdRole).toString(), this);
+    if (dialog.exec() == QDialog::Accepted)
+        setRowIcon(row, dialog.iconId());
 }
 
 void ActionTableEditor::moveCurrent(int delta)

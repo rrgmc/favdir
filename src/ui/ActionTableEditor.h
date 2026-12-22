@@ -7,7 +7,7 @@
 
 class QTableWidget;
 
-// Editable table of actions (name, command, shell) with add, remove and reorder buttons. Add
+// Editable table of actions (icon, name, command, shell) with add, remove and reorder buttons. Add
 // offers templates for common commands. In library mode it also edits whether each action shows
 // on all folders, and asks before removing an action.
 class ActionTableEditor : public QWidget
@@ -27,6 +27,9 @@ public:
 
 private:
     void appendRow(const Action &action);
+    void chooseIcon(int row);
+    // Shows the icon with that id in the row, or a faint picture when it has none.
+    void setRowIcon(int row, const QString &iconId);
     // Appends the action and starts editing its name.
     void appendAndEdit(const Action &action);
     // Asks for a command; empty when cancelled.

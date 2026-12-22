@@ -1,6 +1,7 @@
 #include "model/FolderStore.h"
 #include "model/SectionModel.h"
 #include "ui/FolderDelegate.h"
+#include "ui/ActionIconDialog.h"
 #include "ui/ActionTableEditor.h"
 #include "ui/ActionsDialog.h"
 #include "ui/FolderDialog.h"
@@ -38,6 +39,8 @@
 #include <QTest>
 #include <QTimer>
 #include <QTreeWidget>
+
+#include <functional>
 
 namespace {
 QStringList names(const QList<Folder> &folders)
@@ -571,7 +574,7 @@ private slots:
         const QModelIndex first = view->model()->index(0, 0);
         const QList<QRect> chips = FolderDelegate::chipRects(
             view->visualRect(first), view->fontMetrics(),
-            first.data(SectionModel::ActionNamesRole).toStringList());
+            first.data(SectionModel::ActionsRole).value<QList<Action>>());
         QCOMPARE(chips.size(), 1);
         const QPoint centre = chips.first().center();
 
@@ -760,6 +763,61 @@ private slots:
         QVERIFY(found);
     }
 
+    // An icon makes the button wider, and icon only narrower. An unknown icon shows the name.
+    void chipShowsIcon()
+    {
+        const QFontMetrics fm = m_window->fontMetrics();
+        const auto width = [&fm](const QString &icon, bool iconOnly) {
+            Action a{QUuid::createUuid(), QStringLiteral("A long name"), QStringLiteral("x")};
+            a.icon = icon;
+            a.iconOnly = iconOnly;
+            return FolderDelegate::chipRects(QRect(0, 0, 800, 40), fm, {a}).first().width();
+        };
+        const int nameOnly = width({}, false);
+        QVERIFY(width(QStringLiteral("brand:claude"), false) > nameOnly);
+        QVERIFY(width(QStringLiteral("brand:claude"), true) < nameOnly);
+        QCOMPARE(width({}, true), nameOnly);
+        QCOMPARE(width(QStringLiteral("brand:from-a-newer-version"), true), nameOnly);
+    }
+
+    // Clicking the icon cell opens the picker; its choice is part of the action.
+    void actionTableChoosesIcon()
+    {
+        ActionTableEditor editor(ActionTableEditor::Mode::Library);
+        editor.setActions({Action{QUuid::createUuid(), QStringLiteral("a"), QStringLiteral("x"),
+                                  false, true}});
+        editor.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&editor));
+        auto *table = editor.findChild<QTableWidget *>();
+        QVERIFY(table);
+        const auto clickIconAnd = [table](const std::function<void(ActionIconDialog *)> &choose) {
+            QTimer::singleShot(0, [choose] {
+                auto *dialog = qobject_cast<ActionIconDialog *>(QApplication::activeModalWidget());
+                QVERIFY(dialog);
+                choose(dialog);
+            });
+            QTest::mouseClick(table->viewport(), Qt::LeftButton, Qt::NoModifier,
+                              table->visualItemRect(table->item(0, 0)).center());
+        };
+
+        clickIconAnd([](ActionIconDialog *dialog) {
+            dialog->findChild<QLineEdit *>()->setText(QStringLiteral("chatgpt"));
+            dialog->accept();
+        });
+        QCOMPARE(editor.actions().first().icon, QStringLiteral("brand:openai"));
+        QVERIFY(!editor.actions().first().iconOnly);
+        table->item(0, 2)->setCheckState(Qt::Checked);
+        QVERIFY(editor.actions().first().iconOnly);
+
+        clickIconAnd([](ActionIconDialog *dialog) {
+            QCOMPARE(dialog->iconId(), QStringLiteral("brand:openai"));
+            for (QPushButton *b : dialog->findChildren<QPushButton *>())
+                if (b->text() == QStringLiteral("&No icon"))
+                    b->click();
+        });
+        QVERIFY(editor.actions().first().icon.isEmpty());
+    }
+
     void actionLibraryAsksBeforeRemoving()
     {
         ActionTableEditor editor(ActionTableEditor::Mode::Library);
@@ -769,7 +827,7 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&editor));
         auto *table = editor.findChild<QTableWidget *>();
         QVERIFY(table);
-        table->setCurrentCell(0, 0);
+        table->setCurrentCell(0, 1);
         QPushButton *remove = nullptr;
         for (QPushButton *b : editor.findChildren<QPushButton *>())
             if (b->text() == QStringLiteral("&Remove"))
@@ -944,7 +1002,7 @@ private:
         if (!view)
             return {};
         return FolderDelegate::chipRects(view->visualRect(index), view->fontMetrics(),
-                                         index.data(SectionModel::ActionNamesRole).toStringList())
+                                         index.data(SectionModel::ActionsRole).value<QList<Action>>())
             .value(0);
     }
 
