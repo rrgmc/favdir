@@ -1,6 +1,8 @@
 #include "FolderDelegate.h"
 
+#include "ActionIcon.h"
 #include "FolderIcon.h"
+#include "model/IconLibrary.h"
 #include "model/SectionModel.h"
 
 #include <QAbstractItemView>
@@ -17,40 +19,66 @@ constexpr int ChipHPadding = 8;
 constexpr int ChipVPadding = 3;
 constexpr int ChipSpacing = 4;
 constexpr int ChipRadius = 4;
+constexpr int ChipIconGap = 5;
 
 QColor blend(const QColor &a, const QColor &b, qreal t)
 {
     return QColor::fromRgbF(a.redF() * (1 - t) + b.redF() * t, a.greenF() * (1 - t) + b.greenF() * t,
                             a.blueF() * (1 - t) + b.blueF() * t);
 }
+
+// What a chip shows, from left to right: the number that runs it, the icon and the name.
+struct ChipContent
+{
+    QString number;  // with the space after it; empty after the ninth action
+    QString icon;    // empty without a known icon
+    QString name;    // empty when only the icon shows
+
+    ChipContent(int index, const Action &action)
+        : number(index < 9 ? QStringLiteral("%1  ").arg(index + 1) : QString())
+        , icon(IconLibrary::find(action.icon) ? action.icon : QString())
+        , name(action.iconOnly && !icon.isEmpty() ? QString() : action.name)
+    {
+    }
+
+    static int iconSize(const QFontMetrics &fm) { return fm.height(); }
+
+    // The space the icon takes, with the gap before the name.
+    int iconAdvance(const QFontMetrics &fm) const
+    {
+        if (icon.isEmpty())
+            return 0;
+        return iconSize(fm) + (name.isEmpty() ? 0 : ChipIconGap);
+    }
+
+    int width(const QFontMetrics &fm) const
+    {
+        return fm.horizontalAdvance(number) + iconAdvance(fm) + fm.horizontalAdvance(name);
+    }
+};
 } // namespace
 
-QString FolderDelegate::chipLabel(int index, const QString &name)
-{
-    return index < 9 ? QStringLiteral("%1  %2").arg(index + 1).arg(name) : name;
-}
-
 QList<QRect> FolderDelegate::chipRects(const QRect &rect, const QFontMetrics &fm,
-                                       const QStringList &actionNames)
+                                       const QList<Action> &actions)
 {
     QList<QRect> rects;
     const int height = fm.height() + 2 * ChipVPadding;
     const int top = rect.top() + (rect.height() - height) / 2;
     int right = rect.right() - Margin;
     // Laid out right to left so the first action sits leftmost.
-    for (qsizetype i = actionNames.size() - 1; i >= 0; --i) {
-        const int width =
-            fm.horizontalAdvance(chipLabel(static_cast<int>(i), actionNames.at(i))) + 2 * ChipHPadding;
+    for (qsizetype i = actions.size() - 1; i >= 0; --i) {
+        const ChipContent content(static_cast<int>(i), actions.at(i));
+        const int width = content.width(fm) + 2 * ChipHPadding;
         rects.prepend(QRect(right - width + 1, top, width, height));
         right -= width + ChipSpacing;
     }
     return rects;
 }
 
-int FolderDelegate::chipAt(const QRect &rect, const QFontMetrics &fm,
-                           const QStringList &actionNames, const QPoint &pos)
+int FolderDelegate::chipAt(const QRect &rect, const QFontMetrics &fm, const QList<Action> &actions,
+                           const QPoint &pos)
 {
-    const QList<QRect> rects = chipRects(rect, fm, actionNames);
+    const QList<QRect> rects = chipRects(rect, fm, actions);
     for (int i = 0; i < rects.size(); ++i) {
         if (rects.at(i).contains(pos))
             return i;
@@ -104,7 +132,7 @@ void FolderDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option
     }
 
     const QFontMetrics fm(opt.font);
-    const QStringList actions = index.data(SectionModel::ActionNamesRole).toStringList();
+    const auto actions = index.data(SectionModel::ActionsRole).value<QList<Action>>();
     const QList<QRect> chips = chipRects(opt.rect, fm, actions);
 
     int hovered = -1;
@@ -161,11 +189,25 @@ void FolderDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option
         const QRectF r = QRectF(chips.at(i)).adjusted(0.5, 0.5, -0.5, -0.5);
         QPainterPath path;
         path.addRoundedRect(r, ChipRadius, ChipRadius);
-        painter->fillPath(path, i == hovered ? hoverFill : chipFill);
+        const QColor fill = i == hovered ? hoverFill : chipFill;
+        painter->fillPath(path, fill);
         painter->setPen(chipBorder);
         painter->drawPath(path);
         painter->setPen(chipText);
-        painter->drawText(chips.at(i), Qt::AlignCenter, chipLabel(i, actions.at(i)));
+
+        const ChipContent content(i, actions.at(i));
+        QRect rest = chips.at(i).adjusted(ChipHPadding, 0, 0, 0);
+        painter->drawText(rest, Qt::AlignLeft | Qt::AlignVCenter, content.number);
+        rest.setLeft(rest.left() + fm.horizontalAdvance(content.number));
+        if (!content.icon.isEmpty()) {
+            const int side = ChipContent::iconSize(fm);
+            painter->drawPixmap(QPoint(rest.left(), rest.top() + (rest.height() - side) / 2),
+                                ActionIcon::pixmap(content.icon, side,
+                                                   painter->device()->devicePixelRatioF(), chipText,
+                                                   fill));
+        }
+        rest.setLeft(rest.left() + content.iconAdvance(fm));
+        painter->drawText(rest, Qt::AlignLeft | Qt::AlignVCenter, content.name);
     }
 
     painter->restore();

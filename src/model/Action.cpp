@@ -13,6 +13,10 @@ QJsonObject Action::toJson() const
         obj.insert(QStringLiteral("shell"), true);
     if (!allFolders)
         obj.insert(QStringLiteral("allFolders"), false);
+    if (!icon.isEmpty())
+        obj.insert(QStringLiteral("icon"), icon);
+    if (iconOnly)
+        obj.insert(QStringLiteral("iconOnly"), true);
     return obj;
 }
 
@@ -26,6 +30,8 @@ Action Action::fromJson(const QJsonObject &obj)
     a.command = obj.value(QStringLiteral("command")).toString();
     a.shell = obj.value(QStringLiteral("shell")).toBool(false);
     a.allFolders = obj.value(QStringLiteral("allFolders")).toBool(true);
+    a.icon = obj.value(QStringLiteral("icon")).toString();
+    a.iconOnly = obj.value(QStringLiteral("iconOnly")).toBool(false);
     return a;
 }
 

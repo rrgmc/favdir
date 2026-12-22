@@ -42,6 +42,7 @@ qt_add_library(favdir_core STATIC
     src/model/Folder.h src/model/Folder.cpp
     src/model/FolderStore.h src/model/FolderStore.cpp
     src/model/IconFinder.h src/model/IconFinder.cpp
+    src/model/IconLibrary.h src/model/IconLibrary.cpp
     src/model/InstanceMessage.h src/model/InstanceMessage.cpp
     src/model/SectionModel.h src/model/SectionModel.cpp
     src/model/TestMode.h src/model/TestMode.cpp
@@ -53,6 +54,10 @@ qt_add_library(favdir_core STATIC
     src/actions/WatchedProcess.h src/actions/WatchedProcess.cpp
 )
 target_include_directories(favdir_core PUBLIC src)
+# The icons shrink to less than half, which rcc does not do by itself.
+qt_add_resources(favdir_core actionicons PREFIX /actionicons BASE resources/actionicons
+    OPTIONS --compress-algo zlib --compress 9 --threshold 10
+    FILES resources/actionicons/icons.tsv resources/actionicons/LICENSES.txt)
 # Qt6::Svg: SVG and Android XML icons are read through Qt's svg image plugin, and macdeployqt
 # deploys that plugin only into an app that links Qt SVG.
 target_link_libraries(favdir_core PUBLIC Qt6::Gui Qt6::Svg)
@@ -62,6 +67,8 @@ endif()
 
 # Widgets, shared by the app and the GUI test.
 qt_add_library(favdir_ui STATIC
+    src/ui/ActionIcon.h src/ui/ActionIcon.cpp
+    src/ui/ActionIconDialog.h src/ui/ActionIconDialog.cpp
     src/ui/ActionTableEditor.h src/ui/ActionTableEditor.cpp
     src/ui/ActionsDialog.h src/ui/ActionsDialog.cpp
     src/ui/DialogScreens.h src/ui/DialogScreens.cpp
@@ -153,7 +160,7 @@ endif()
 enable_testing()
 
 foreach(test_name tst_folderstore tst_actionrunner tst_androidicon tst_dialogscreens
-        tst_gitpull tst_gitremote tst_iconfinder tst_instancemessage tst_mainwindow tst_testmode
+        tst_gitpull tst_gitremote tst_iconfinder tst_iconlibrary tst_instancemessage tst_mainwindow tst_testmode
         tst_updatenotifier
         tst_windowplacement)
     qt_add_executable(${test_name} tests/${test_name}.cpp)
@@ -176,6 +183,7 @@ install(TARGETS favdir
     BUNDLE DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES LICENSE DESTINATION .)
+install(FILES resources/actionicons/LICENSES.txt DESTINATION . RENAME ICON-LICENSES.txt)
 # windeployqt only: the runtime DLLs come from InstallRequiredSystemLibraries below, and Qt
 # Widgets on Direct3D 11 needs neither the redistributable installer nor the shader compilers.
 set(_deploy_options)

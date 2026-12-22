@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 
+#include "ActionIcon.h"
 #include "ActionsDialog.h"
 #include "FolderDialog.h"
 #include "Icons.h"
@@ -15,6 +16,7 @@
 #include "actions/GitRemote.h"
 #include "model/FolderStore.h"
 #include "model/IconFinder.h"
+#include "model/IconLibrary.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -355,6 +357,10 @@ void MainWindow::showAbout()
                          "<a href=\"%2\">%2</a>")
               .arg(QStringLiteral("realerangel@gmail.com"),
                    QStringLiteral("https://github.com/rrgmc/favdir")));
+    box.setInformativeText(box.informativeText() + QStringLiteral("<br><br>")
+                           + tr("Action icons: Lucide, Simple Icons and Lobe Icons. The brand logos "
+                                "are trademarks of their owners."));
+    box.setDetailedText(IconLibrary::licenses());
     box.setStandardButtons(QMessageBox::Ok);
     box.exec();
 }
@@ -1054,10 +1060,16 @@ void MainWindow::showContextMenu(const QUuid &id, const QPoint &globalPos)
     for (int i = 0; i < actions.size(); ++i) {
         const QString label = i < 9 ? QStringLiteral("&%1  %2").arg(i + 1).arg(actions.at(i).name)
                                     : actions.at(i).name;
+        QAction *item = menu.addAction(label);
+        // The menu always shows the name, also of an action whose button is only an icon.
+        item->setIcon(ActionIcon::icon(actions.at(i).icon, style()->pixelMetric(QStyle::PM_SmallIconSize),
+                                       devicePixelRatioF(), menu.palette()));
+        item->setIconVisibleInMenu(true);
         if (several)
-            menu.addAction(label, this, [this, ids, a = actions.at(i)] { runActionOnFolders(ids, a); });
+            connect(item, &QAction::triggered, this,
+                    [this, ids, a = actions.at(i)] { runActionOnFolders(ids, a); });
         else
-            menu.addAction(label, this, [this, id = first.id, i] { runAction(id, i); });
+            connect(item, &QAction::triggered, this, [this, id = first.id, i] { runAction(id, i); });
     }
     menu.addSeparator();
     if (!m_store->actions().isEmpty()) {

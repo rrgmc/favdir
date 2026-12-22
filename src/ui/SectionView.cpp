@@ -4,6 +4,8 @@
 #include "model/SectionModel.h"
 
 #include <QContextMenuEvent>
+#include <QHelpEvent>
+#include <QToolTip>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QTimer>
@@ -177,7 +179,7 @@ int SectionView::chipAt(const QPoint &pos, QModelIndex *index) const
     if (!at.isValid())
         return -1;
     return FolderDelegate::chipAt(visualRect(at), fontMetrics(),
-                                  at.data(SectionModel::ActionNamesRole).toStringList(), pos);
+                                  at.data(SectionModel::ActionsRole).value<QList<Action>>(), pos);
 }
 
 QItemSelectionModel::SelectionFlags SectionView::selectionCommand(const QModelIndex &index,
@@ -202,6 +204,21 @@ void SectionView::plainChipEvent(QMouseEvent *event)
     else
         QListView::mouseReleaseEvent(&plain);
     event->setAccepted(plain.isAccepted());
+}
+
+bool SectionView::viewportEvent(QEvent *event)
+{
+    if (event->type() == QEvent::ToolTip) {
+        auto *help = static_cast<QHelpEvent *>(event);
+        QModelIndex index;
+        const int chip = chipAt(help->pos(), &index);
+        if (chip >= 0) {
+            const auto actions = index.data(SectionModel::ActionsRole).value<QList<Action>>();
+            QToolTip::showText(help->globalPos(), actions.at(chip).name, viewport());
+            return true;
+        }
+    }
+    return QListView::viewportEvent(event);
 }
 
 void SectionView::mousePressEvent(QMouseEvent *event)

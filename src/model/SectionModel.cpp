@@ -89,12 +89,8 @@ QVariant SectionModel::data(const QModelIndex &index, int role) const
         return QDir::toNativeSeparators(f->path);
     case IdRole:
         return f->id;
-    case ActionNamesRole: {
-        QStringList names;
-        for (const Action &a : m_store->actionsFor(*f))
-            names.append(a.name);
-        return names;
-    }
+    case ActionsRole:
+        return QVariant::fromValue(m_store->actionsFor(*f));
     case IconPathRole:
         return f->iconFilePath();
     case PlaceholderColorRole:
