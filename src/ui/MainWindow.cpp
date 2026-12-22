@@ -11,6 +11,7 @@
 #include "TrayIcon.h"
 #include "WindowPlacement.h"
 #include "actions/ActionRunner.h"
+#include "actions/GitPull.h"
 #include "actions/GitRemote.h"
 #include "model/FolderStore.h"
 #include "model/IconFinder.h"
@@ -42,6 +43,7 @@
 #include <QWindow>
 
 #include <algorithm>
+#include <utility>
 
 #ifdef Q_OS_MACOS
 #include "MacApp.h"
@@ -929,13 +931,87 @@ void MainWindow::editSettings()
     }
 }
 
+void MainWindow::addGitActions(QMenu &menu, const QList<Folder> &folders)
+{
+    if (!std::all_of(folders.cbegin(), folders.cend(),
+                     [](const Folder &f) { return GitRemote::hasRemote(f.path); }))
+        return;
+    menu.addSeparator();
+    menu.addAction(tr("Git &pull"), this, [this, folders] { pullFolders(folders); });
+    if (folders.size() == 1)
+        addSourcePageActions(menu, folders.first().path);
+}
+
+void MainWindow::pullFolders(const QList<Folder> &folders)
+{
+    const bool running = !m_pulls.isEmpty();
+    for (const Folder &f : folders) {
+        const bool waiting = std::any_of(m_pulls.cbegin() + m_pullsDone, m_pulls.cend(),
+                                         [&f](const Folder &other) { return other.id == f.id; });
+        if (!waiting)
+            m_pulls.append(f);
+    }
+    if (!running)
+        pullNextFolder();
+}
+
+void MainWindow::pullNextFolder()
+{
+    const Folder folder = m_pulls.at(m_pullsDone);
+    // Stays until the result replaces it: a pull can take longer than a message normally shows.
+    statusBar()->showMessage(m_pulls.size() == 1
+                                 ? tr("Git pull: %1…").arg(folder.name)
+                                 : tr("Git pull (%1 of %2): %3…")
+                                       .arg(m_pullsDone + 1)
+                                       .arg(m_pulls.size())
+                                       .arg(folder.name));
+    GitPull::start(folder.path, [window = QPointer<MainWindow>(this),
+                                 name = folder.name](const GitPull::Result &result) {
+        if (window)
+            window->pullFinished(name, result.succeeded, result.message);
+    });
+}
+
+void MainWindow::pullFinished(const QString &name, bool succeeded, const QString &message)
+{
+    ++m_pullsDone;
+    if (!succeeded) {
+        if (m_failedPulls.isEmpty())
+            m_firstPullError = tr("%1: %2").arg(name, message);
+        m_failedPulls.append(name);
+    }
+    if (m_pullsDone < m_pulls.size()) {
+        pullNextFolder();
+        return;
+    }
+
+    const qsizetype total = m_pulls.size();
+    const QStringList failed = std::exchange(m_failedPulls, {});
+    const QString firstError = std::exchange(m_firstPullError, {});
+    m_pulls.clear();
+    m_pullsDone = 0;
+    if (total == 1)
+        showMessage(succeeded ? tr("Git pull: %1: %2").arg(name, message)
+                              : tr("Git pull failed: %1").arg(firstError),
+                    !succeeded);
+    else if (failed.isEmpty())
+        showMessage(tr("Git pull: %1 folders are up to date.").arg(total));
+    else if (failed.size() == 1)
+        showMessage(tr("Git pull failed in 1 of %1 folders. %2").arg(total).arg(firstError), true);
+    else
+        showMessage(tr("Git pull failed in %1 of %2 folders (%3). %4")
+                        .arg(failed.size())
+                        .arg(total)
+                        .arg(failed.join(QStringLiteral(", ")), firstError),
+                    true);
+}
+
 void MainWindow::addSourcePageActions(QMenu &menu, const QString &path)
 {
     // Read when the menu opens, so it follows the repository's remotes as they change.
     const QList<GitRemote::Remote> remotes = GitRemote::remotes(path);
     if (remotes.isEmpty())
         return;
-    menu.addSeparator();
     const auto open = [this](const QUrl &url) {
         if (!QDesktopServices::openUrl(url))
             showMessage(tr("Could not open %1.").arg(url.toDisplayString()), true);
@@ -1009,8 +1085,7 @@ void MainWindow::showContextMenu(const QUuid &id, const QPoint &globalPos)
     }
     menu.addAction(first.active ? tr("Make &inactive") : tr("Make &active"), this,
                    &MainWindow::toggleActive);
-    if (!several)
-        addSourcePageActions(menu, first.path);
+    addGitActions(menu, folders);
     menu.addSeparator();
     QAction *copy = menu.addAction(several ? tr("&Copy paths") : tr("&Copy path"), this,
                                    [this, ids] { copyPaths(ids); });

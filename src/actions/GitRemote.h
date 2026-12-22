@@ -6,7 +6,7 @@
 #include <QUrl>
 
 // The web pages of the git remotes of a folder, read from the repository's config file without
-// running git, so the context menu can offer "Open on GitHub" and the like.
+// running git, so the context menu can offer "Open on GitHub" and "Git pull".
 namespace GitRemote {
 
 struct Remote
@@ -21,6 +21,10 @@ QString configFile(const QString &folder);
 
 // The remotes of the repository that holds `folder` with a web page, `origin` first.
 QList<Remote> remotes(const QString &folder);
+
+// Whether the repository that holds `folder` has a remote of any kind, also one without a web page,
+// such as a folder on a server. False outside a repository.
+bool hasRemote(const QString &folder);
 
 // The remotes in the text of a git config file, in order of appearance (no web URL filtering).
 QList<QPair<QString, QString>> parseRemotes(const QString &configText);
