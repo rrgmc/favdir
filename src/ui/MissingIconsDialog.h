@@ -13,8 +13,9 @@ class QPushButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-// Shows the icon IconFinder suggests for each folder that has none, every one checked. The user
-// unchecks the ones they do not want, or picks another of the images found for a folder.
+// Shows the icon IconFinder suggests for each folder without an image of its own. Folders with no
+// icon start checked; those that show a bundled icon start unchecked, so that an icon the user chose
+// is replaced only when they ask. The user can also pick another of the images found for a folder.
 class MissingIconsDialog : public QDialog
 {
     Q_OBJECT
@@ -26,12 +27,16 @@ public:
         QString name;
         QString path;
         QStringList candidates;  // absolute, best first; the first is suggested
+        bool hasBundledIcon = false;
     };
 
-    // The folders a scan looks at: no icon, and a path that is an existing folder.
-    static QList<Folder> foldersWithoutIcon(const QList<Folder> &folders);
+    // Whether the folder has no image as its icon: it has no icon, or a bundled one.
+    static bool lacksImage(const Folder &folder);
 
-    // `unmatched` counts the folders without an icon in which IconFinder found nothing.
+    // The folders a scan looks at: those that lack an image and whose path is an existing folder.
+    static QList<Folder> foldersToScan(const QList<Folder> &folders);
+
+    // `unmatched` counts the scanned folders in which IconFinder found nothing.
     MissingIconsDialog(const QList<Suggestion> &suggestions, int unmatched,
                        QWidget *parent = nullptr);
 

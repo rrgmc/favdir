@@ -3,6 +3,7 @@
 #include "FolderIcon.h"
 #include "IconPickerDialog.h"
 #include "ItemCheckStyle.h"
+#include "model/IconLibrary.h"
 
 #include <QDialogButtonBox>
 #include <QDir>
@@ -22,11 +23,16 @@ constexpr int CandidatesRole = Qt::UserRole + 3;
 constexpr int ChosenRole = Qt::UserRole + 4;
 } // namespace
 
-QList<Folder> MissingIconsDialog::foldersWithoutIcon(const QList<Folder> &folders)
+bool MissingIconsDialog::lacksImage(const Folder &folder)
+{
+    return folder.icon.isEmpty() || IconLibrary::isId(folder.icon);
+}
+
+QList<Folder> MissingIconsDialog::foldersToScan(const QList<Folder> &folders)
 {
     QList<Folder> result;
     for (const Folder &f : folders)
-        if (f.icon.isEmpty() && !f.path.isEmpty() && QFileInfo(f.path).isDir())
+        if (lacksImage(f) && !f.path.isEmpty() && QFileInfo(f.path).isDir())
             result.append(f);
     return result;
 }
@@ -45,6 +51,7 @@ MissingIconsDialog::MissingIconsDialog(const QList<Suggestion> &suggestions, int
     m_list->setUniformRowHeights(true);
     m_list->setIconSize(QSize(PreviewSize, PreviewSize));
     m_list->header()->setStretchLastSection(true);
+    bool anyBundled = false;
     for (const Suggestion &s : suggestions) {
         if (s.candidates.isEmpty())
             continue;
@@ -56,6 +63,10 @@ MissingIconsDialog::MissingIconsDialog(const QList<Suggestion> &suggestions, int
         item->setData(0, CandidatesRole, s.candidates);
         item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
         setChoice(item, s.candidates.first());
+        if (s.hasBundledIcon) {
+            item->setCheckState(0, Qt::Unchecked);
+            anyBundled = true;
+        }
     }
     m_list->resizeColumnToContents(0);
     if (m_list->topLevelItemCount() > 0)
@@ -73,13 +84,17 @@ MissingIconsDialog::MissingIconsDialog(const QList<Suggestion> &suggestions, int
     row->addWidget(m_chooseOther);
     row->addStretch(1);
 
-    QString text = tr("favdir found these icons for folders that have none. Uncheck the ones you "
-                      "do not want, or choose another of the images found in a folder.");
+    QString text = tr("favdir found these icons. Check the ones you want, or choose another of the "
+                      "images found in a folder.");
+    if (anyBundled)
+        text += QLatin1Char(' ')
+                + tr("Folders that show a bundled icon start unchecked and keep it unless you check "
+                     "them.");
     if (unmatched > 0)
         text += QLatin1Char(' ')
                 + (unmatched == 1
-                       ? tr("One other folder without an icon had no image that looks like one.")
-                       : tr("%1 other folders without an icon had no image that looks like one.")
+                       ? tr("One other folder had no image that looks like an icon.")
+                       : tr("%1 other folders had no image that looks like an icon.")
                              .arg(unmatched));
     auto *label = new QLabel(text, this);
     label->setWordWrap(true);

@@ -312,6 +312,53 @@ private slots:
         QVERIFY(m_store->folder(m_ids.value(QStringLiteral("d")))->icon.isEmpty());
     }
 
+    // A folder that shows a bundled icon is offered too, unchecked, and changes only when checked.
+    void findMissingIconsOffersBundledOnes()
+    {
+        QImage image(32, 32, QImage::Format_ARGB32);
+        image.fill(Qt::darkCyan);
+        const QString bundled = QStringLiteral("lucide:folder");
+        for (const QString name : {QStringLiteral("a"), QStringLiteral("b")}) {
+            Folder folder = *m_store->folder(m_ids.value(name));
+            QVERIFY(image.save(folder.path + QStringLiteral("/icon.png")));
+            folder.icon = bundled;
+            m_store->updateFolder(folder);
+        }
+
+        QAction *find = nullptr;
+        for (QAction *a : m_window->findChildren<QAction *>())
+            if (a->text() == QStringLiteral("Find &missing icons…"))
+                find = a;
+        QVERIFY(find);
+
+        QStringList offered;
+        bool noneChecked = true;
+        QTimer poll;
+        poll.setInterval(10);
+        connect(&poll, &QTimer::timeout, this, [&] {
+            auto *dialog = qobject_cast<MissingIconsDialog *>(QApplication::activeModalWidget());
+            if (!dialog)
+                return;
+            poll.stop();
+            noneChecked = dialog->chosen().isEmpty();
+            QTreeWidget *list = dialog->list();
+            for (int i = 0; i < list->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *item = list->topLevelItem(i);
+                offered.append(item->text(0));
+                if (item->text(0) == QStringLiteral("a"))
+                    item->setCheckState(0, Qt::Checked);
+            }
+            dialog->accept();
+        });
+        poll.start();
+        find->trigger();
+
+        QCOMPARE(offered, (QStringList{QStringLiteral("a"), QStringLiteral("b")}));
+        QVERIFY(noneChecked);
+        QCOMPARE(m_store->folder(m_ids.value(QStringLiteral("a")))->icon, QStringLiteral("icon.png"));
+        QCOMPARE(m_store->folder(m_ids.value(QStringLiteral("b")))->icon, bundled);
+    }
+
     // Choose another opens the picker on the folder's candidates; the pick replaces the
     // suggestion and checks the folder again.
     void missingIconsChooseAnother()
@@ -354,6 +401,9 @@ private slots:
     {
         m_window.reset();
         m_store.reset();
+        // The temporary folder is shared, so files a test made must not reach the next one.
+        for (const QString &name : m_ids.keys())
+            QDir(m_dir.filePath(name)).removeRecursively();
         m_ids.clear();
     }
 
