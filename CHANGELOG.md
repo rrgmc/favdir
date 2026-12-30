@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.18.0] - 2026-12-30
+
+### Added
+
+- Folders can show one of the bundled icons that actions have: general icons and brand logos, with a
+  search. Press F2 on a folder and click **Bundled…**, next to **Choose file…** (formerly
+  **Choose…**).
+
 ## [1.17.0] - 2026-12-22
 
 ### Added
