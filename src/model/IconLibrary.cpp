@@ -68,6 +68,11 @@ const QList<Icon> &icons()
     return all;
 }
 
+bool isId(const QString &text)
+{
+    return text.startsWith(QLatin1String("lucide:")) || text.startsWith(QLatin1String("brand:"));
+}
+
 const Icon *find(const QString &id)
 {
     if (id.isEmpty())

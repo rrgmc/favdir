@@ -6,7 +6,7 @@
 #include <QList>
 #include <QString>
 
-// The bundled icons that actions can show: line icons for general use (Lucide) and brand logos
+// The bundled icons that actions and folders can show: line icons for general use (Lucide) and brand logos
 // (Simple Icons and Lobe Icons). They are read from resources/actionicons/icons.tsv, which
 // tools/make_action_icons.py builds, the first time one is needed.
 namespace IconLibrary {
@@ -22,6 +22,10 @@ struct Icon
 
 // AI tools first, then the line icons, then the other brands.
 const QList<Icon> &icons();
+
+// Whether `text` has the form of an id, known or not. No absolute path has it, nor any file name on
+// Windows.
+bool isId(const QString &text);
 
 // Null for an unknown id, such as one from a newer version of favdir.
 const Icon *find(const QString &id);

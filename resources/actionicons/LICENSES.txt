@@ -1,5 +1,5 @@
-The icons that actions can show (icons.tsv) come from three free icon sets. icons.tsv is made from
-them by tools/make_action_icons.py.
+The icons that actions and folders can show (icons.tsv) come from three free icon sets. icons.tsv
+is made from them by tools/make_action_icons.py.
 
 - Lucide 1.95.0 (https://lucide.dev), the ids starting with "lucide:". ISC License, and the MIT
   License for the icons it took from Feather.

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds resources/actionicons/icons.tsv, the icons that actions can show, from npm packages.
+"""Builds resources/actionicons/icons.tsv, the icons that actions and folders can show, from
+npm packages.
 
 Run it to update the icons, and commit what it writes; the build does not run it. It reads the
 packages as data and runs none of their code. In a new, empty folder:

@@ -1,7 +1,9 @@
 #include "FolderIcon.h"
 
+#include "ActionIcon.h"
 #include "model/AndroidIcon.h"
 #include "model/IconFinder.h"
+#include "model/IconLibrary.h"
 
 #include <QDateTime>
 #include <QFileInfo>
@@ -91,13 +93,17 @@ QPixmap FolderIcon::pixmap(const QString &path, int size, qreal devicePixelRatio
     return result;
 }
 
-void FolderIcon::paint(QPainter *painter, const QRect &rect, const QString &iconPath,
-                       const QColor &placeholder, qreal devicePixelRatio)
+void FolderIcon::paint(QPainter *painter, const QRect &rect, const QString &iconSource,
+                       const QColor &placeholder, const QColor &text, const QColor &background,
+                       qreal devicePixelRatio)
 {
     const int side = std::min(rect.width(), rect.height());
     const QRect square(rect.left() + (rect.width() - side) / 2,
                        rect.top() + (rect.height() - side) / 2, side, side);
-    const QPixmap image = pixmap(iconPath, side, devicePixelRatio);
+    const QPixmap image =
+        IconLibrary::isId(iconSource)
+            ? ActionIcon::pixmap(iconSource, side, devicePixelRatio, text, background)
+            : pixmap(iconSource, side, devicePixelRatio);
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
     painter->setRenderHint(QPainter::SmoothPixmapTransform);

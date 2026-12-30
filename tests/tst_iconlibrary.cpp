@@ -1,6 +1,7 @@
 #include "model/Action.h"
 #include "model/IconLibrary.h"
 #include "ui/ActionIcon.h"
+#include "ui/FolderIcon.h"
 
 #include <QGuiApplication>
 #include <QImage>
@@ -119,6 +120,32 @@ private slots:
         QCOMPARE(ink("lucide:square-terminal", Qt::blue, Qt::white), QColor(Qt::blue));
         QVERIFY(ActionIcon::pixmap(QStringLiteral("brand:nothing"), 48, 1, Qt::black, Qt::white)
                     .isNull());
+    }
+
+    // A folder row draws a bundled icon in the text color, and the box for an id it does not know.
+    void folderIconDrawsBundled()
+    {
+        const auto painted = [](const char *source) {
+            QImage image(48, 48, QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            FolderIcon::paint(&painter, image.rect(), QString::fromLatin1(source), Qt::green,
+                              Qt::blue, Qt::white, 1);
+            painter.end();
+            return inkColor(QPixmap::fromImage(image));
+        };
+        QCOMPARE(painted("lucide:folder"), QColor(Qt::blue));
+        QCOMPARE(painted("brand:claude"), QColor(0xD9, 0x77, 0x57));
+        QCOMPARE(painted("lucide:from-a-newer-version"), QColor(Qt::green));
+        QCOMPARE(painted(""), QColor(Qt::green));
+    }
+
+    void everyIconHasAnId()
+    {
+        for (const IconLibrary::Icon &icon : IconLibrary::icons())
+            QVERIFY2(IconLibrary::isId(icon.id), qPrintable(icon.id));
+        QVERIFY(!IconLibrary::isId(QStringLiteral("assets/icon.png")));
+        QVERIFY(!IconLibrary::isId({}));
     }
 
     void actionKeepsIcon()

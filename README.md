@@ -17,8 +17,9 @@ Website and downloads: <https://rrgmc.github.io/favdir/>
   `{name:url}` by URL-encoded versions of them. Actions come from a
   shared library, either on all folders or added to chosen ones, or belong to a single
   folder.
-- Each folder can show an **icon**, such as a project's logo: pick an image file, or let favdir
-  find the likely ones in the folder. Folders without one show a plain box.
+- Each folder can show an **icon**, such as a project's logo: pick one of the bundled icons
+  or an image file, or let favdir find the likely images in the folder.
+  Folders without one show a plain box.
 - Closing the window keeps favdir in the system tray (the menu bar on macOS, where it also
   leaves the Dock until the window shows again). A **global hotkey** shows or hides it from
   any application.
@@ -180,7 +181,10 @@ script, so it needs **Shell**. On macOS, apps started from the Dock do not see y
 
 Press F2 on a folder to set its icon:
 
-- **Choose…** picks any image file, in or outside the folder.
+- **Bundled…** lists the icons that come with favdir, with a search: general icons, such as a
+  briefcase or a camera, and the logos of brands and AI tools. They are the same as for actions.
+  General icons take the text color, so they show in light and dark mode.
+- **Choose file…** picks any image file, in or outside the folder.
 - **Find in folder…** lists the images in the folder that look like its icon, likeliest first:
   files named like `icon`, `logo` or `favicon`, files in folders named that way (such as
   `assets/icons/`), files named after the folder, and an Android app's launcher icon
@@ -384,7 +388,7 @@ To change the Qt version, edit the version at the top of both setup scripts and 
 
 favdir is released under the [MIT License](LICENSE).
 
-The action icons come from [Lucide](https://lucide.dev), [Simple Icons](https://simpleicons.org) and
+The bundled icons come from [Lucide](https://lucide.dev), [Simple Icons](https://simpleicons.org) and
 [Lobe Icons](https://github.com/lobehub/lobe-icons), under
 [their own licences](resources/actionicons/LICENSES.txt). The brand logos are trademarks of their owners.
 

@@ -7,7 +7,8 @@
 
 class QPalette;
 
-// Draws the icons of IconLibrary for the action buttons, the menus and the dialogs.
+// Draws the icons of IconLibrary for the action buttons, the folder rows, the menus and the
+// dialogs.
 namespace ActionIcon {
 
 // The icon in a square of `size` logical pixels, cached. A line icon takes the `text` colour, and

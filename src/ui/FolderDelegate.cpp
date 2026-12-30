@@ -158,8 +158,8 @@ void FolderDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option
     QColor placeholder = index.data(SectionModel::PlaceholderColorRole).value<QColor>();
     if (!placeholder.isValid())
         placeholder = FolderIcon::defaultPlaceholderColor(opt.palette);
-    FolderIcon::paint(painter, iconRect, index.data(SectionModel::IconPathRole).toString(),
-                      placeholder, painter->device()->devicePixelRatioF());
+    FolderIcon::paint(painter, iconRect, index.data(SectionModel::IconSourceRole).toString(),
+                      placeholder, textColor, background, painter->device()->devicePixelRatioF());
 
     // Name and path.
     const int textRight = chips.isEmpty() ? opt.rect.right() - Margin : chips.first().left() - Margin;
