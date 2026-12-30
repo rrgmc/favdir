@@ -855,10 +855,10 @@ void MainWindow::editActions()
 
 void MainWindow::findMissingIcons()
 {
-    const QList<Folder> folders = MissingIconsDialog::foldersWithoutIcon(m_store->folders());
+    const QList<Folder> folders = MissingIconsDialog::foldersToScan(m_store->folders());
     const QString title = tr("Find missing icons");
     if (folders.isEmpty()) {
-        QMessageBox::information(this, title, tr("Every folder already has an icon."));
+        QMessageBox::information(this, title, tr("Every folder already has an image as its icon."));
         return;
     }
 
@@ -879,7 +879,7 @@ void MainWindow::findMissingIcons()
         if (found.isEmpty())
             ++unmatched;
         else
-            suggestions.append({f.id, f.name, f.path, found});
+            suggestions.append({f.id, f.name, f.path, found, !f.icon.isEmpty()});
     }
     progress.setValue(int(folders.size()));
 
@@ -887,10 +887,10 @@ void MainWindow::findMissingIcons()
         QMessageBox::information(
             this, title,
             folders.size() == 1
-                ? tr("favdir found no image that looks like an icon in %1, the one folder without "
-                     "an icon.").arg(folders.first().name)
-                : tr("favdir found no image that looks like an icon in the %1 folders without one.")
-                      .arg(folders.size()));
+                ? tr("favdir found no image that looks like an icon in %1, the one folder that has no "
+                     "image as its icon.").arg(folders.first().name)
+                : tr("favdir found no image that looks like an icon in the %1 folders that have no "
+                     "image as their icon.").arg(folders.size()));
         return;
     }
     MissingIconsDialog dialog(suggestions, unmatched, this);
@@ -899,8 +899,8 @@ void MainWindow::findMissingIcons()
     int set = 0;
     for (const auto &[id, path] : dialog.chosen()) {
         const Folder *current = m_store->folder(id);
-        // Left alone if it gained an icon or lost its path meanwhile.
-        if (!current || !current->icon.isEmpty())
+        // Left alone if it gained an image or was removed meanwhile.
+        if (!current || !MissingIconsDialog::lacksImage(*current))
             continue;
         Folder f = *current;
         f.setIconSource(path);
