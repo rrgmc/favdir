@@ -123,7 +123,8 @@ actions on them. `README.md` describes the features and the build for users.
   desktop (`WinDesktop::moveToCurrentDesktop` reads it from another app's window, or a probe
   window on an empty desktop), and `WinDesktop::keepDialogsWithOwner` moves each dialog
   that opens on another desktop to its owner's (`IVirtualDesktopManager`). On macOS,
-  `MacApp::moveToActiveSpace` gives the window the move-to-active-Space behaviour instead.
+  `MacApp::moveToActiveSpace` gives the window the move-to-active-Space behaviour instead, for
+  2 s: left on it, a Dock click would move the window rather than go to its Space.
 - On Windows, Qt keeps a dialog inside the screen it has on record for its owner window, and that
   record goes stale when the window was created before a monitor woke (sign-in) or a monitor
   went away and came back, so dialogs opened on another monitor. `DialogScreens::install` places
