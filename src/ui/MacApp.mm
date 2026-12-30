@@ -1,6 +1,7 @@
 #include "MacApp.h"
 
 #import <AppKit/AppKit.h>
+#import <objc/runtime.h>
 
 #include <QApplication>
 #include <QDialog>
@@ -149,8 +150,22 @@ void moveToActiveSpace(QWidget *window)
     if (QGuiApplication::platformName() != QLatin1String("cocoa"))
         return;
     NSWindow *native = nativeWindow(window);
-    if (native)
-        native.collectionBehavior |= NSWindowCollectionBehaviorMoveToActiveSpace;
+    if (!native)
+        return;
+    // AppKit moves a window that is on another Space when it is activated next.
+    native.collectionBehavior |= NSWindowCollectionBehaviorMoveToActiveSpace;
+    // The app becomes active only later, so the behaviour stays a while. Left on the window, it
+    // would move it at a Dock click and Cmd+Tab too, instead of going to its Space as in other
+    // apps. Only the latest call takes it away.
+    static char latestKey;
+    NSObject *call = [[NSObject alloc] init];
+    objc_setAssociatedObject(native, &latestKey, call, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    __weak NSWindow *weakWindow = native;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        NSWindow *later = weakWindow;
+        if (later && objc_getAssociatedObject(later, &latestKey) == call)
+            later.collectionBehavior &= ~NSWindowCollectionBehaviorMoveToActiveSpace;
+    });
 }
 
 void attachModalDialogs()

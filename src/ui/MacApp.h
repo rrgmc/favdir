@@ -12,9 +12,10 @@ namespace MacApp {
 // trigger it, so a hidden start stays hidden.
 void whenReopened(std::function<void()> callback);
 
-// Makes `window` come to the Space the user is on when favdir activates, instead of AppKit
-// switching to the Space the window was left on. Its dialogs, attached as child windows, come
-// with it. Does nothing until the window has a native window.
+// For the next two seconds, makes `window` come to the Space the user is on when favdir activates,
+// instead of AppKit switching to the Space the window was left on. Its dialogs, attached as child
+// windows, come with it. Afterwards a Dock click and Cmd+Tab go to the window's Space, as for
+// other apps. Does nothing until the window has a native window.
 void moveToActiveSpace(QWidget *window);
 
 // Keeps modal dialogs from floating over other apps and the Screenshot controls. AppKit puts a
