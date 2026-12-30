@@ -1,5 +1,7 @@
 #include "Folder.h"
 
+#include "IconLibrary.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QJsonArray>
@@ -54,21 +56,22 @@ QList<QUuid> idsFromJson(const QJsonValue &value)
 }
 } // namespace
 
-QString Folder::iconFilePath() const
+QString Folder::iconSource() const
 {
-    if (icon.isEmpty())
-        return {};
+    if (icon.isEmpty() || IconLibrary::isId(icon))
+        return icon;
     if (QDir::isAbsolutePath(icon))
         return QDir::cleanPath(icon);
     return QDir::cleanPath(QDir(path).absoluteFilePath(icon));
 }
 
-void Folder::setIconFilePath(const QString &file)
+void Folder::setIconSource(const QString &source)
 {
-    icon.clear();
-    if (file.isEmpty())
+    if (source.isEmpty() || IconLibrary::isId(source)) {
+        icon = source;
         return;
-    const QString absolute = QDir::cleanPath(QDir::fromNativeSeparators(file));
+    }
+    const QString absolute = QDir::cleanPath(QDir::fromNativeSeparators(source));
     const QString relative = QDir(path).relativeFilePath(absolute);
     const bool inside = !path.isEmpty() && QDir::isRelativePath(relative)
                         && !relative.startsWith(QLatin1String("../"))

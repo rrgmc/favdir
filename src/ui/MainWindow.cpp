@@ -358,7 +358,7 @@ void MainWindow::showAbout()
               .arg(QStringLiteral("realerangel@gmail.com"),
                    QStringLiteral("https://github.com/rrgmc/favdir")));
     box.setInformativeText(box.informativeText() + QStringLiteral("<br><br>")
-                           + tr("Action icons: Lucide, Simple Icons and Lobe Icons. The brand logos "
+                           + tr("Bundled icons: Lucide, Simple Icons and Lobe Icons. The brand logos "
                                 "are trademarks of their owners."));
     box.setDetailedText(IconLibrary::licenses());
     box.setStandardButtons(QMessageBox::Ok);
@@ -903,7 +903,7 @@ void MainWindow::findMissingIcons()
         if (!current || !current->icon.isEmpty())
             continue;
         Folder f = *current;
-        f.setIconFilePath(path);
+        f.setIconSource(path);
         m_store->updateFolder(f);
         ++set;
     }

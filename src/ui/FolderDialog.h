@@ -24,10 +24,10 @@ public:
 
     void accept() override;
 
-    // The icon's absolute path, or empty. Folder::icon holds it relative to the folder when the
-    // file is inside it.
-    QString iconPath() const { return m_iconPath; }
-    void setIconPath(const QString &path);
+    // As Folder::iconSource(): the absolute path of the icon's file, the id of a bundled icon, or
+    // empty.
+    QString iconSource() const { return m_iconSource; }
+    void setIconSource(const QString &source);
 
     // The colour of the placeholder box; invalid means automatic.
     QColor placeholderColor() const { return m_placeholderColor; }
@@ -36,14 +36,15 @@ public:
 private:
     QString folderPath() const;
     void updatePreview();
-    void chooseIcon();
+    void chooseBundledIcon();
+    void chooseIconFile();
     void findIcon();
 
     const FolderStore *m_store;
     Folder m_folder;
     QLineEdit *m_name;
     QLineEdit *m_path;
-    QString m_iconPath;
+    QString m_iconSource;
     QLabel *m_iconPreview;
     QLabel *m_iconName;
     QPushButton *m_removeIcon;

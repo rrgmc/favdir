@@ -8,7 +8,8 @@
 class QPainter;
 class QPalette;
 
-// The icon at the start of a folder row: the folder's image, or a plain box when it has none.
+// The icon at the start of a folder row: the folder's image or bundled icon, or a plain box when it has
+// none.
 namespace FolderIcon {
 
 // The box colour when the settings name none: the row background, a little darker (or, on a
@@ -19,9 +20,11 @@ QColor defaultPlaceholderColor(const QPalette &palette);
 // changes. Null when the file is missing or cannot be read.
 QPixmap pixmap(const QString &path, int size, qreal devicePixelRatio);
 
-// Paints the icon at `iconPath` centred in `rect`, or the placeholder box in `placeholder`
-// when there is no readable icon.
-void paint(QPainter *painter, const QRect &rect, const QString &iconPath,
-           const QColor &placeholder, qreal devicePixelRatio);
+// Paints the icon (Folder::iconSource()) centered in `rect`, or the placeholder box in
+// `placeholder` when there is no icon that can be drawn. A bundled icon is drawn for that `text`
+// color and `background`, as ActionIcon does.
+void paint(QPainter *painter, const QRect &rect, const QString &iconSource,
+           const QColor &placeholder, const QColor &text, const QColor &background,
+           qreal devicePixelRatio);
 
 } // namespace FolderIcon

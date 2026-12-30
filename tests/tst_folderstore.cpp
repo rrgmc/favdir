@@ -119,15 +119,15 @@ private slots:
         loaded.setAutoSave(false);
         QVERIFY(loaded.load());
         QCOMPARE(loaded.folders().at(0).icon, QStringLiteral("assets/icon.png"));
-        QCOMPARE(loaded.folders().at(0).iconFilePath(), QStringLiteral("/tmp/rel/assets/icon.png"));
-        QCOMPARE(loaded.folders().at(1).iconFilePath(), elsewhere);
+        QCOMPARE(loaded.folders().at(0).iconSource(), QStringLiteral("/tmp/rel/assets/icon.png"));
+        QCOMPARE(loaded.folders().at(1).iconSource(), elsewhere);
         QVERIFY(loaded.folders().at(2).icon.isEmpty());
-        QVERIFY(loaded.folders().at(2).iconFilePath().isEmpty());
+        QVERIFY(loaded.folders().at(2).iconSource().isEmpty());
         QCOMPARE(loaded.folders().at(2).placeholderColor, QColor(0x12, 0x34, 0x56));
         QVERIFY(!loaded.folders().at(0).placeholderColor.isValid());
 
         SectionModel model(&loaded, true, Priority::High);
-        QCOMPARE(model.index(0).data(SectionModel::IconPathRole).toString(),
+        QCOMPARE(model.index(0).data(SectionModel::IconSourceRole).toString(),
                  QStringLiteral("/tmp/rel/assets/icon.png"));
         QVERIFY(!model.index(0).data(SectionModel::PlaceholderColorRole).value<QColor>().isValid());
         QCOMPARE(model.index(2).data(SectionModel::PlaceholderColorRole).value<QColor>(),
@@ -136,18 +136,21 @@ private slots:
 
     // Files written before icons existed load with no icon and the automatic placeholder colour.
     // An icon inside the folder is stored relative to it, one elsewhere by its absolute path.
-    void setIconFilePathRelativeInside()
+    void setIconSourceRelativeInside()
     {
         Folder f;
         f.path = QStringLiteral("/projects/app");
-        f.setIconFilePath(QStringLiteral("/projects/app/assets/icon.png"));
+        f.setIconSource(QStringLiteral("/projects/app/assets/icon.png"));
         QCOMPARE(f.icon, QStringLiteral("assets/icon.png"));
-        QCOMPARE(f.iconFilePath(), QStringLiteral("/projects/app/assets/icon.png"));
-        f.setIconFilePath(QStringLiteral("/projects/application/icon.png"));
+        QCOMPARE(f.iconSource(), QStringLiteral("/projects/app/assets/icon.png"));
+        f.setIconSource(QStringLiteral("/projects/application/icon.png"));
         QCOMPARE(f.icon, QStringLiteral("/projects/application/icon.png"));
-        f.setIconFilePath(QStringLiteral("/projects/logo.png"));
+        f.setIconSource(QStringLiteral("/projects/logo.png"));
         QCOMPARE(f.icon, QStringLiteral("/projects/logo.png"));
-        f.setIconFilePath({});
+        f.setIconSource(QStringLiteral("lucide:briefcase"));
+        QCOMPARE(f.icon, QStringLiteral("lucide:briefcase"));
+        QCOMPARE(f.iconSource(), QStringLiteral("lucide:briefcase"));
+        f.setIconSource({});
         QVERIFY(f.icon.isEmpty());
     }
 

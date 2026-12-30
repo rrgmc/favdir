@@ -20,7 +20,7 @@ public:
         IdRole = Qt::UserRole + 1,
         PathRole,
         ActionsRole,  // QList<Action>, in the order the actions are numbered
-        IconPathRole,     // absolute path of the folder's icon, or empty
+        IconSourceRole,   // Folder::iconSource()
         PlaceholderColorRole,  // QColor for the box of a folder without icon; invalid: automatic
     };
 

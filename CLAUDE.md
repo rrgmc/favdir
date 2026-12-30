@@ -38,7 +38,7 @@ actions on them. `README.md` describes the features and the build for users.
 - `src/model`: `Action`, `Folder`, `FolderStore` (JSON persistence, debounced atomic saves),
   `SectionModel` (one priority section of one tab, with filter and drag and drop), `IconFinder`
   (ranks the images in a folder that look like its icon), `IconLibrary` (the bundled icons for
-  actions), `AndroidIcon` (turns Android XML
+  actions and folders), `AndroidIcon` (turns Android XML
   vector drawables and adaptive icons into SVG). No widgets.
 - `src/actions`: `ActionRunner` (expands `{path}`/`{name}` and their `:url` forms, starts
   detached processes), `DefaultActions` (first-run actions and default hotkey, per
@@ -73,10 +73,11 @@ actions on them. `README.md` describes the features and the build for users.
 - Library actions are either "all folders" (a folder hides one via `disabledActions`) or
   optional (a folder shows one via `addedActions`). Missing JSON fields must keep old data
   loading: new fields need defaults in `fromJson`.
-- `Folder::icon` is relative to the folder when the file is inside it, else absolute; use
-  `iconFilePath()`. `IconFinder` must stay generic: rank by file and folder names, format and
-  size, never by one project's layout. The setup scripts add `qtsvg` and `qtimageformats` to
-  qtbase, so SVG, ICNS and WebP read too, and the deploy tools ship their plugins and `Qt6Svg`.
+- `Folder::icon` is the id of a bundled icon (`IconLibrary::isId`), or a file: relative to the folder
+  when it is inside it, else absolute. Use `iconSource()`, which gives the id or the absolute path,
+  and draw it with `FolderIcon::paint`, which shows the placeholder box for an unknown id.
+- `IconFinder` must stay generic: rank by file and folder names, format and size, never by one
+  project's layout. The setup scripts add `qtsvg` and `qtimageformats` to qtbase, so SVG, ICNS and WebP read too, and the deploy tools ship their plugins and `Qt6Svg`.
   `IconFinder::readableSuffixes()` follows what Qt can read; `tst_iconfinder` fails without them.
 - `Action::icon` is an `IconLibrary` id (`lucide:<name>`, `brand:<slug>`), drawn by `ActionIcon`. An
   unknown id shows the name. `resources/actionicons/icons.tsv` is generated: update it with

@@ -121,7 +121,7 @@ ActionIconDialog::ActionIconDialog(const QString &current, QWidget *parent)
     , m_list(new QListView(this))
     , m_title(new QLabel(this))
 {
-    setWindowTitle(tr("Choose action icon"));
+    setWindowTitle(tr("Choose icon"));
     m_filter->setPlaceholderText(tr("Search, for example terminal, play or Claude"));
     m_filter->setClearButtonEnabled(true);
 

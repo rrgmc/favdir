@@ -136,20 +136,68 @@ private slots:
         QVERIFY(image.save(outside));
 
         FolderDialog dialog(m_store.get(), folder, m_window.get());
-        QVERIFY(dialog.iconPath().isEmpty());
+        QVERIFY(dialog.iconSource().isEmpty());
         QVERIFY(dialog.folder().icon.isEmpty());
-        dialog.setIconPath(QDir::toNativeSeparators(inside));
+        dialog.setIconSource(QDir::toNativeSeparators(inside));
         QCOMPARE(dialog.folder().icon, QStringLiteral("assets/icon.png"));
-        dialog.setIconPath(outside);
+        dialog.setIconSource(outside);
         QCOMPARE(dialog.folder().icon, outside);
-        dialog.setIconPath({});
+        dialog.setIconSource({});
         QVERIFY(dialog.folder().icon.isEmpty());
 
         Folder withIcon = folder;
         withIcon.icon = QStringLiteral("assets/icon.png");
         FolderDialog reopened(m_store.get(), withIcon, m_window.get());
-        QCOMPARE(reopened.iconPath(), inside);
+        QCOMPARE(reopened.iconSource(), inside);
         QCOMPARE(reopened.folder().icon, QStringLiteral("assets/icon.png"));
+    }
+
+    // Bundled… sets the id of an icon that comes with favdir, and the row draws it.
+    void folderDialogSetsBundledIcon()
+    {
+        const Folder folder = *m_store->folder(m_ids.value(QStringLiteral("a")));
+        FolderDialog dialog(m_store.get(), folder, m_window.get());
+        QPushButton *bundled = nullptr;
+        for (QPushButton *b : dialog.findChildren<QPushButton *>())
+            if (b->text() == QStringLiteral("Bun&dled…"))
+                bundled = b;
+        QVERIFY(bundled);
+        const auto clickAnd = [bundled](const std::function<void(ActionIconDialog *)> &choose) {
+            QTimer::singleShot(0, [choose] {
+                auto *picker = qobject_cast<ActionIconDialog *>(QApplication::activeModalWidget());
+                QVERIFY(picker);
+                choose(picker);
+            });
+            bundled->click();
+        };
+
+        clickAnd([](ActionIconDialog *picker) {
+            picker->findChild<QLineEdit *>()->setText(QStringLiteral("briefcase"));
+            picker->accept();
+        });
+        const QString id = QStringLiteral("lucide:briefcase");
+        QCOMPARE(dialog.iconSource(), id);
+        QCOMPARE(dialog.folder().icon, id);
+
+        // It opens on the icon there is, and canceling keeps it.
+        clickAnd([&id](ActionIconDialog *picker) {
+            QCOMPARE(picker->iconId(), id);
+            picker->findChild<QLineEdit *>()->setText(QStringLiteral("house"));
+            picker->reject();
+        });
+        QCOMPARE(dialog.folder().icon, id);
+
+        Folder other = folder;
+        other.icon = QStringLiteral("lucide:from-a-newer-version");
+        FolderDialog reopened(m_store.get(), other, m_window.get());
+        QCOMPARE(reopened.folder().icon, other.icon);
+
+        clickAnd([](ActionIconDialog *picker) {
+            for (QPushButton *b : picker->findChildren<QPushButton *>())
+                if (b->text() == QStringLiteral("&No icon"))
+                    b->click();
+        });
+        QVERIFY(dialog.folder().icon.isEmpty());
     }
 
     // Find in folder lists an SVG icon with a preview: the setup scripts install Qt's svg plugin.

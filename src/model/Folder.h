@@ -22,8 +22,9 @@ struct Folder
     QUuid id;
     QString name;
     QString path;
-    // Image shown at the start of the row; empty shows the placeholder box. A file inside the
-    // folder is stored relative to it, so the icon follows the folder when its path changes.
+    // Shown at the start of the row: an image file or the id of a bundled icon (IconLibrary);
+    // empty shows the placeholder box. A file inside the folder is stored relative to it, so the
+    // icon follows the folder when its path changes.
     QString icon;
     // Fill of the placeholder box shown when there is no icon; invalid follows the row
     // background.
@@ -37,11 +38,11 @@ struct Folder
     QList<QUuid> addedActions;
     QList<Action> customActions;
 
-    // The icon's absolute path, or an empty string when there is none.
-    QString iconFilePath() const;
-    // Sets the icon from an absolute path (or clears it with an empty one): relative when the file
-    // is inside the folder, else absolute.
-    void setIconFilePath(const QString &file);
+    // The absolute path of the icon's file, or the id of the bundled icon; empty when there is none.
+    QString iconSource() const;
+    // Sets the icon from an absolute path or the id of a bundled icon (or clears it with an empty
+    // string). A path is stored relative when the file is inside the folder, else absolute.
+    void setIconSource(const QString &source);
 
     bool inSection(bool isActive, Priority p) const { return active == isActive && priority == p; }
 

@@ -91,8 +91,8 @@ QVariant SectionModel::data(const QModelIndex &index, int role) const
         return f->id;
     case ActionsRole:
         return QVariant::fromValue(m_store->actionsFor(*f));
-    case IconPathRole:
-        return f->iconFilePath();
+    case IconSourceRole:
+        return f->iconSource();
     case PlaceholderColorRole:
         return f->placeholderColor;
     default:

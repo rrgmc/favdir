@@ -1,11 +1,13 @@
 #include "FolderDialog.h"
 
+#include "ActionIconDialog.h"
 #include "ActionTableEditor.h"
 #include "FolderIcon.h"
 #include "IconPickerDialog.h"
 #include "ItemCheckStyle.h"
 #include "model/FolderStore.h"
 #include "model/IconFinder.h"
+#include "model/IconLibrary.h"
 
 #include <QApplication>
 #include <QColorDialog>
@@ -65,21 +67,25 @@ FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidg
     m_iconPreview->setFixedSize(PreviewSize, PreviewSize);
     m_iconName->setMinimumWidth(80);
     m_iconName->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    auto *chooseIcon = new QPushButton(tr("C&hoose…"), this);
-    connect(chooseIcon, &QPushButton::clicked, this, &FolderDialog::chooseIcon);
+    auto *bundledIcon = new QPushButton(tr("Bun&dled…"), this);
+    bundledIcon->setToolTip(tr("Lists the icons and brand logos that come with favdir"));
+    connect(bundledIcon, &QPushButton::clicked, this, &FolderDialog::chooseBundledIcon);
+    auto *iconFile = new QPushButton(tr("C&hoose file…"), this);
+    connect(iconFile, &QPushButton::clicked, this, &FolderDialog::chooseIconFile);
     auto *findIcon = new QPushButton(tr("&Find in folder…"), this);
     findIcon->setToolTip(tr("Looks in the folder for images named like an icon or a logo"));
     connect(findIcon, &QPushButton::clicked, this, &FolderDialog::findIcon);
-    connect(m_removeIcon, &QPushButton::clicked, this, [this] { setIconPath({}); });
+    connect(m_removeIcon, &QPushButton::clicked, this, [this] { setIconSource({}); });
     auto *iconRow = new QHBoxLayout;
     iconRow->addWidget(m_iconPreview);
     iconRow->addWidget(m_iconName, 1);
-    iconRow->addWidget(chooseIcon);
+    iconRow->addWidget(bundledIcon);
+    iconRow->addWidget(iconFile);
     iconRow->addWidget(findIcon);
     iconRow->addWidget(m_removeIcon);
     m_placeholderColor = folder.placeholderColor.isValid() ? folder.placeholderColor.toRgb()
                                                            : QColor();
-    setIconPath(folder.iconFilePath());
+    setIconSource(folder.iconSource());
 
     connect(m_placeholderButton, &QPushButton::clicked, this, [this] {
         const QColor initial = m_placeholderColor.isValid()
@@ -106,7 +112,7 @@ FolderDialog::FolderDialog(const FolderStore *store, const Folder &folder, QWidg
     pathLabel->setBuddy(m_path);
     form->addRow(pathLabel, pathRow);
     auto *iconLabel = new QLabel(tr("&Icon:"), this);
-    iconLabel->setBuddy(chooseIcon);
+    iconLabel->setBuddy(bundledIcon);
     form->addRow(iconLabel, iconRow);
     auto *placeholderLabel = new QLabel(tr("Placeholder &colour:"), this);
     placeholderLabel->setBuddy(m_placeholderButton);
@@ -156,12 +162,20 @@ QString FolderDialog::folderPath() const
     return QDir::cleanPath(QDir::fromNativeSeparators(m_path->text().trimmed()));
 }
 
-void FolderDialog::setIconPath(const QString &path)
+void FolderDialog::setIconSource(const QString &source)
 {
-    m_iconPath = path.isEmpty() ? QString() : QDir::cleanPath(QDir::fromNativeSeparators(path));
-    m_iconName->setText(m_iconPath.isEmpty() ? tr("No icon") : QFileInfo(m_iconPath).fileName());
-    m_iconName->setToolTip(QDir::toNativeSeparators(m_iconPath));
-    m_removeIcon->setEnabled(!m_iconPath.isEmpty());
+    if (source.isEmpty() || IconLibrary::isId(source)) {
+        m_iconSource = source;
+        const IconLibrary::Icon *icon = IconLibrary::find(source);
+        // An id that is not known is from a newer version, and is kept.
+        m_iconName->setText(source.isEmpty() ? tr("No icon") : icon ? icon->title : source);
+        m_iconName->setToolTip({});
+    } else {
+        m_iconSource = QDir::cleanPath(QDir::fromNativeSeparators(source));
+        m_iconName->setText(QFileInfo(m_iconSource).fileName());
+        m_iconName->setToolTip(QDir::toNativeSeparators(m_iconSource));
+    }
+    m_removeIcon->setEnabled(!m_iconSource.isEmpty());
     updatePreview();
 }
 
@@ -182,7 +196,8 @@ void FolderDialog::updatePreview()
     preview.fill(Qt::transparent);
     {
         QPainter painter(&preview);
-        FolderIcon::paint(&painter, QRect(0, 0, PreviewSize, PreviewSize), m_iconPath, placeholder,
+        FolderIcon::paint(&painter, QRect(0, 0, PreviewSize, PreviewSize), m_iconSource, placeholder,
+                          palette().color(QPalette::WindowText), palette().color(QPalette::Window),
                           dpr);
     }
     m_iconPreview->setPixmap(preview);
@@ -193,7 +208,7 @@ void FolderDialog::updatePreview()
     swatch.fill(Qt::transparent);
     {
         QPainter painter(&swatch);
-        FolderIcon::paint(&painter, QRect(0, 0, side, side), QString(), placeholder, dpr);
+        FolderIcon::paint(&painter, QRect(0, 0, side, side), QString(), placeholder, {}, {}, dpr);
     }
     m_placeholderButton->setIcon(QIcon(swatch));
     m_placeholderButton->setIconSize(QSize(side, side));
@@ -202,13 +217,21 @@ void FolderDialog::updatePreview()
     m_placeholderReset->setEnabled(m_placeholderColor.isValid());
 }
 
-void FolderDialog::chooseIcon()
+void FolderDialog::chooseBundledIcon()
+{
+    ActionIconDialog dialog(IconLibrary::isId(m_iconSource) ? m_iconSource : QString(), this);
+    if (dialog.exec() == QDialog::Accepted)
+        setIconSource(dialog.iconId());
+}
+
+void FolderDialog::chooseIconFile()
 {
     QStringList patterns;
     for (const QString &suffix : IconFinder::readableSuffixes())
         patterns.append(QStringLiteral("*.") + suffix);
     patterns.append(QStringLiteral("*.xml"));  // Android vector drawables and adaptive icons
-    const QString start = m_iconPath.isEmpty() ? folderPath() : QFileInfo(m_iconPath).absolutePath();
+    const bool hasFile = !m_iconSource.isEmpty() && !IconLibrary::isId(m_iconSource);
+    const QString start = hasFile ? QFileInfo(m_iconSource).absolutePath() : folderPath();
     const QString file = QFileDialog::getOpenFileName(
         this, tr("Choose icon"), start,
         tr("Images (%1)").arg(patterns.join(QLatin1Char(' '))) + QStringLiteral(";;")
@@ -221,7 +244,7 @@ void FolderDialog::chooseIcon()
                                  .arg(QDir::toNativeSeparators(file)));
         return;
     }
-    setIconPath(file);
+    setIconSource(file);
 }
 
 void FolderDialog::findIcon()
@@ -238,12 +261,12 @@ void FolderDialog::findIcon()
     if (found.isEmpty()) {
         QMessageBox::information(this, windowTitle(),
                                  tr("favdir found no image in this folder that looks like an icon. "
-                                    "Use Choose… to pick one."));
+                                    "Use Bundled… or Choose file… to pick one."));
         return;
     }
     IconPickerDialog picker(dir, found, {}, this);
     if (picker.exec() == QDialog::Accepted && !picker.path().isEmpty())
-        setIconPath(picker.path());
+        setIconSource(picker.path());
 }
 
 Folder FolderDialog::folder() const
@@ -252,7 +275,7 @@ Folder FolderDialog::folder() const
     f.name = m_name->text().trimmed();
     f.path = folderPath();
     // Relative when the icon is inside the folder, so it follows the folder.
-    f.setIconFilePath(m_iconPath);
+    f.setIconSource(m_iconSource);
     f.placeholderColor = m_placeholderColor;
     f.disabledActions.clear();
     f.addedActions.clear();
