@@ -47,18 +47,18 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.2
 
       # NSIS comes from Chocolatey, whose feed is sometimes down (503/504) for minutes at a time.
       # Keep the installed NSIS in the cache so a release does not depend on the feed, and retry
       # the install when the cache is empty. The runner image already has Ninja.
       - name: Cache NSIS
         id: nsis-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: C:\Program Files (x86)\NSIS
           key: nsis-${{ runner.os }}-1
@@ -92,7 +92,7 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Cache Qt
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .qt
           key: qt-${{ runner.os }}-${{ hashFiles('scripts/setup.*') }}
@@ -116,7 +116,7 @@ jobs:
         run: cpack -C Release
 
       # release-publish attaches the release-* artifacts of this run.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-windows
           path: build/windows-ninja/favdir-${{ needs.check.outputs.version }}-win64.exe
@@ -132,12 +132,12 @@ jobs:
 
     steps:
       # Pinned to commits: this job holds the signing secrets.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install Ninja
         run: brew install ninja
