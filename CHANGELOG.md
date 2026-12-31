@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.19.0] - 2026-12-31
+
+### Changed
+
+- On macOS a click on the Dock icon and Cmd+Tab go to the desktop that the window is on, as for other apps. The menu bar icon and the hotkey still bring the window to the desktop you are on.
+
+### Fixed
+
+- **Tools > Find missing icons…** also looks in folders that show a bundled icon. They start unchecked,
+  so a folder keeps its bundled icon unless you check it.
+
 ## [1.18.0] - 2026-12-30
 
 ### Added

@@ -1,1 +1,0 @@
-- On macOS a click on the Dock icon and Cmd+Tab go to the desktop that the window is on, as for other apps. The menu bar icon and the hotkey still bring the window to the desktop you are on.
