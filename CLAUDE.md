@@ -77,7 +77,8 @@ actions on them. `README.md` describes the features and the build for users.
   when it is inside it, else absolute. Use `iconSource()`, which gives the id or the absolute path,
   and draw it with `FolderIcon::paint`, which shows the placeholder box for an unknown id.
 - `IconFinder` must stay generic: rank by file and folder names, format and size, never by one
-  project's layout. The setup scripts add `qtsvg` and `qtimageformats` to qtbase, so SVG, ICNS and WebP read too, and the deploy tools ship their plugins and `Qt6Svg`.
+  project's layout. The one exception is the standard place of every repository, `docs/icon.png` or
+  `docs/icon.svg`, which comes first. The setup scripts add `qtsvg` and `qtimageformats` to qtbase, so SVG, ICNS and WebP read too, and the deploy tools ship their plugins and `Qt6Svg`.
   `IconFinder::readableSuffixes()` follows what Qt can read; `tst_iconfinder` fails without them.
 - `Action::icon` is an `IconLibrary` id (`lucide:<name>`, `brand:<slug>`), drawn by `ActionIcon`. An
   unknown id shows the name. `resources/actionicons/icons.tsv` is generated: update it with

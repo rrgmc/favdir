@@ -120,6 +120,16 @@ bool isTestFolder(const QString &name)
 // drawn by favdir's own reading of the format, so below a large bitmap of the same icon.
 constexpr int AndroidXmlScore = 12;
 
+// docs/icon.png or docs/icon.svg at the root: the standard place where repositories keep a copy of
+// their icon for tools like this one. Enough to beat any image found by its name.
+constexpr int StandardPlaceScore = 100;
+
+bool isStandardPlace(const QString &relativePath)
+{
+    return relativePath == QLatin1String("docs/icon.png")
+           || relativePath == QLatin1String("docs/icon.svg");
+}
+
 // The icon format of the system favdir runs on comes before the other one, so a project with
 // both shows its .ico on Windows and its .icns on macOS.
 int formatScore(const QString &suffix)
@@ -281,6 +291,8 @@ QStringList IconFinder::find(const QString &folder, int limit)
                 score += formatScore(suffix);
                 score += sizeScore(entry.absoluteFilePath());
             }
+            if (isStandardPlace(entry.absoluteFilePath().mid(root.size() + 1)))
+                score += StandardPlaceScore;
             if (score > 0)
                 candidates.append({entry.absoluteFilePath(), score, dir.depth});
         }

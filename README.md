@@ -186,6 +186,7 @@ Press F2 on a folder to set its icon:
   General icons take the text color, so they show in light and dark mode.
 - **Choose file…** picks any image file, in or outside the folder.
 - **Find in folder…** lists the images in the folder that look like its icon, likeliest first:
+  `docs/icon.png` or `docs/icon.svg`, the standard place for a copy of a repository's icon, then
   files named like `icon`, `logo` or `favicon`, files in folders named that way (such as
   `assets/icons/`), files named after the folder, and an Android app's launcher icon
   (`ic_launcher` in `res/mipmap-*`). It looks a few levels deep and skips hidden, build and
