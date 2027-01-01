@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.19.1] - 2027-01-01
+
+### Changed
+
+- **Find in folder…** and **Find missing icons…** now put a folder's `docs/icon.png` or `docs/icon.svg` first.
+
 ## [1.19.0] - 2026-12-31
 
 ### Changed
