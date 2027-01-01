@@ -64,6 +64,26 @@ private slots:
                            }));
     }
 
+    // docs/icon.png is where repositories keep a copy of their icon for tools.
+    void standardPlaceComesFirst()
+    {
+        writeImage(m_root + QStringLiteral("/icon/icon-256.png"), 256, 256);
+        writeImage(m_root + QStringLiteral("/icon.png"), 512, 512);
+        writeImage(m_root + QStringLiteral("/sub/docs/icon.png"), 512, 512);
+        QCOMPARE(relativeTo(m_root, IconFinder::find(m_root)).value(0),
+                 QStringLiteral("icon/icon-256.png"));
+
+        writeImage(m_root + QStringLiteral("/docs/icon.png"), 512, 512);
+        QCOMPARE(relativeTo(m_root, IconFinder::find(m_root)).value(0),
+                 QStringLiteral("docs/icon.png"));
+
+        QVERIFY(QFile::remove(m_root + QStringLiteral("/docs/icon.png")));
+        writeFile(m_root + QStringLiteral("/docs/icon.svg"),
+                  "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'/>");
+        QCOMPARE(relativeTo(m_root, IconFinder::find(m_root)).value(0),
+                 QStringLiteral("docs/icon.svg"));
+    }
+
     void ignoresUnrelatedAndSkippedFiles()
     {
         writeImage(m_root + QStringLiteral("/photo.png"), 128, 128);

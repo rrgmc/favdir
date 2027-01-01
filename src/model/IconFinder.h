@@ -9,7 +9,8 @@
 // favicon (or launcher, as Android names it), files in folders named that way (and mipmap), and
 // files named after the folder itself. Ranks them by name, format, depth and pixel size. Besides
 // the image formats, it reads Android's XML vector drawables and adaptive icons (AndroidIcon).
-// Nothing in it knows any particular project layout.
+// A copy of the icon in the standard place, docs/icon.png or docs/icon.svg, comes first. Nothing else
+// in it knows any particular project layout.
 namespace IconFinder {
 
 // Absolute paths of the candidates, best first. The search goes a few levels deep, skips hidden

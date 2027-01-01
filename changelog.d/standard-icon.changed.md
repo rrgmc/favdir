@@ -1,0 +1,1 @@
+- **Find in folder…** and **Find missing icons…** now put a folder's `docs/icon.png` or `docs/icon.svg` first.
