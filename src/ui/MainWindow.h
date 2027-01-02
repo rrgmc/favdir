@@ -87,7 +87,7 @@ private:
     void editSettings();
     void showContextMenu(const QUuid &id, const QPoint &globalPos);
     // Git pull, when every folder is in a repository with a remote, and for one folder the web pages
-    // of its remotes.
+    // of its remotes, to open or to copy their URLs.
     void addGitActions(QMenu &menu, const QList<Folder> &folders);
     void addSourcePageActions(QMenu &menu, const QString &path);
     // Pulls the folders one after another, so that two folders of one repository never lock each
