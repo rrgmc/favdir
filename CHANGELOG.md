@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.20.0] - 2027-01-02
+
+### Added
+
+- The right-click menu of a folder in a git repository has **Copy GitHub URL** (or GitLab, Bitbucket,
+  Azure DevOps, or the remote's host), which copies the address of the repository's web page. With
+  several remotes, **Copy source page URL** lists each one.
+
 ## [1.19.1] - 2027-01-01
 
 ### Changed
