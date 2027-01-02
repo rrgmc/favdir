@@ -86,7 +86,8 @@ To show or hide library actions on one folder, press F2, or right-click the fold
 
 When a folder is in a git repository, its right-click menu also has **Open on GitHub** (or
 GitLab, Bitbucket, Azure DevOps, or the remote's host), which opens the repository's page in
-your browser. With several remotes, **Open source page** lists each one, `origin` first.
+your browser, and **Copy GitHub URL**, which copies that page's address to the clipboard. With
+several remotes, **Open source page** and **Copy source page URL** list each one, `origin` first.
 
 **Git pull**, in the same menu, runs `git pull --ff-only` in the background, and the status bar shows
 what changed or why the pull failed. It only moves the branch forward: when you and the remote both

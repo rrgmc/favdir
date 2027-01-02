@@ -1022,17 +1022,25 @@ void MainWindow::addSourcePageActions(QMenu &menu, const QString &path)
         if (!QDesktopServices::openUrl(url))
             showMessage(tr("Could not open %1.").arg(url.toDisplayString()), true);
     };
+    const auto copy = [this](const QUrl &url) {
+        const QString text = url.toString(QUrl::FullyEncoded);
+        QApplication::clipboard()->setText(text);
+        showMessage(tr("Copied %1").arg(text));
+    };
     if (remotes.size() == 1) {
         const QUrl url = remotes.first().webUrl;
-        menu.addAction(tr("Open on %1").arg(GitRemote::siteName(url)), this,
-                       [open, url] { open(url); });
+        const QString site = GitRemote::siteName(url);
+        menu.addAction(tr("Open on %1").arg(site), this, [open, url] { open(url); });
+        menu.addAction(tr("Copy %1 URL").arg(site), this, [copy, url] { copy(url); });
         return;
     }
-    QMenu *sub = menu.addMenu(tr("Open &source page"));
+    QMenu *openMenu = menu.addMenu(tr("Open &source page"));
+    QMenu *copyMenu = menu.addMenu(tr("Copy source page &URL"));
     for (const GitRemote::Remote &r : remotes) {
         const QUrl url = r.webUrl;
-        sub->addAction(tr("%1 on %2").arg(r.name, GitRemote::siteName(url)), this,
-                       [open, url] { open(url); });
+        const QString label = tr("%1 on %2").arg(r.name, GitRemote::siteName(url));
+        openMenu->addAction(label, this, [open, url] { open(url); });
+        copyMenu->addAction(label, this, [copy, url] { copy(url); });
     }
 }
 

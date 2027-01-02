@@ -123,6 +123,46 @@ private slots:
                                  30000);
     }
 
+    // The right-click menu copies the address of the repository's web page, whatever the remote's
+    // form, and lists the remotes when there are several.
+    void copyWebUrlFromMenu()
+    {
+        const QString gitDir =
+            m_store->folder(m_ids.value(QStringLiteral("a")))->path + QStringLiteral("/.git");
+        QVERIFY(QDir().mkpath(gitDir));
+        const auto remove = qScopeGuard([&gitDir] { QDir(gitDir).removeRecursively(); });
+        const auto writeConfig = [&gitDir](const QByteArray &text) {
+            QFile file(gitDir + QStringLiteral("/config"));
+            return file.open(QIODevice::WriteOnly) && file.write(text) == text.size();
+        };
+        QClipboard *clipboard = QApplication::clipboard();
+        clipboard->setText(QStringLiteral("before"));
+
+        QTest::keyClick(m_filter, Qt::Key_Down);
+        QWidget *list = QApplication::focusWidget();
+        QVERIFY(qobject_cast<SectionView *>(list));
+
+        // A remote without a web page has no URL to copy.
+        const QByteArray local = "[remote \"backup\"]\n\turl = /srv/git/app.git\n";
+        QVERIFY(writeConfig(local));
+        QVERIFY(!clickInContextMenu(list, QStringLiteral("Copy GitHub URL")));
+        QCOMPARE(clipboard->text(), QStringLiteral("before"));
+
+        const QByteArray origin = "[remote \"origin\"]\n\turl = git@github.com:owner/app.git\n";
+        QVERIFY(writeConfig(local + origin));
+        QVERIFY(clickInContextMenu(list, QStringLiteral("Copy GitHub URL")));
+        QCOMPARE(clipboard->text(), QStringLiteral("https://github.com/owner/app"));
+        QCOMPARE(m_window->statusBar()->currentMessage(),
+                 QStringLiteral("Copied https://github.com/owner/app"));
+
+        // The URL leaves out a user name and token in the remote.
+        QVERIFY(writeConfig(
+            origin + "[remote \"mirror\"]\n\turl = https://me:token@gitlab.com/group/app.git\n"));
+        QVERIFY(clickInContextMenu(list, QStringLiteral("Copy source page URL"),
+                                   QStringLiteral("mirror on GitLab")));
+        QCOMPARE(clipboard->text(), QStringLiteral("https://gitlab.com/group/app"));
+    }
+
     // An icon inside the folder is stored relative to it, one elsewhere by its absolute path.
     void folderDialogStoresIconPath()
     {
@@ -1044,21 +1084,34 @@ private slots:
     }
 
 private:
-    // Opens the menu of the current folder of `list` and clicks the item with that text. False without one.
-    bool clickInContextMenu(QWidget *list, const QString &text)
+    // Opens the menu of the current folder of `list` and clicks the item with that text, or the item
+    // `subItem` of the submenu with that text. False without one.
+    bool clickInContextMenu(QWidget *list, const QString &text, const QString &subItem = {})
     {
+        const auto itemOf = [](const QMenu *menu, const QString &label) -> QAction * {
+            for (QAction *action : menu->actions()) {
+                if (action->text().remove(QLatin1Char('&')) == label)
+                    return action;
+            }
+            return nullptr;
+        };
         bool found = false;
-        QTimer::singleShot(0, this, [&found, &text] {
+        QTimer::singleShot(0, this, [&] {
             auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
             if (!menu)
                 return;
-            for (QAction *action : menu->actions()) {
-                if (action->text().remove(QLatin1Char('&')) == text) {
+            QAction *action = itemOf(menu, text);
+            if (action && !subItem.isEmpty()) {
+                action = action->menu() ? itemOf(action->menu(), subItem) : nullptr;
+                if (action) {
                     found = true;
-                    menu->setActiveAction(action);
-                    QTest::keyClick(menu, Qt::Key_Return);
-                    return;
+                    action->trigger();
                 }
+            } else if (action) {
+                found = true;
+                menu->setActiveAction(action);
+                QTest::keyClick(menu, Qt::Key_Return);
+                return;
             }
             menu->close();
         });
